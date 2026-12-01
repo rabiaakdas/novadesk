@@ -1,0 +1,50 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using NovaDesk.Api.Infrastructure;
+
+namespace NovaDesk.Api.Modules.Identity;
+
+public record CreateUserRequest([Required, StringLength(120, MinimumLength = 2)] string DisplayName, [Required, EmailAddress, MaxLength(254)] string Email, [Required, MinLength(12), MaxLength(128)] string Password, [Required] string Role);
+public record UpdateUserRequest([Required, StringLength(120, MinimumLength = 2)] string DisplayName, [Required] string Role, bool IsActive);
+
+public static class UserEndpoints
+{
+    private static void Check(IdentityResult result)
+    {
+        if (!result.Succeeded) throw new AppException(400, string.Join(" ", result.Errors.Select(e => e.Description)));
+    }
+
+    public static void MapUsers(this WebApplication app)
+    {
+        var g = app.MapGroup("/api/users").RequireAuthorization(p => p.RequireRole(Roles.Admin)).WithTags("Users");
+        g.MapGet("/", async (AppDbContext db) => await (from u in db.Users join ur in db.UserRoles on u.Id equals ur.UserId join r in db.Roles on ur.RoleId equals r.Id
+            orderby u.DisplayName select new { u.Id, u.DisplayName, u.Email, u.IsActive, role = r.Name, u.CreatedAt }).ToListAsync());
+        g.MapPost("/", async (CreateUserRequest dto, AppDbContext db, CurrentUser current, UserManager<ApplicationUser> users) => {
+            Input.Validate(dto); if (!Roles.All.Contains(dto.Role)) throw new AppException(400, "Geçersiz rol.");
+            await using var tx = await db.Database.BeginTransactionAsync();
+            var email = users.NormalizeEmail(dto.Email);
+            if (await db.Users.AnyAsync(u => u.NormalizedEmail == email)) throw new AppException(409, "Bu e-posta firmada kayıtlı.");
+            var user = new ApplicationUser { Id = Guid.NewGuid(), TenantId = current.TenantId, DisplayName = dto.DisplayName.Trim(), Email = dto.Email, UserName = $"{current.TenantId}:{dto.Email}", LockoutEnabled = true };
+            Check(await users.CreateAsync(user, dto.Password)); Check(await users.AddToRoleAsync(user, dto.Role)); await tx.CommitAsync();
+            return Results.Created($"/api/users/{user.Id}", new { user.Id });
+        });
+        g.MapPut("/{id:guid}", async (Guid id, UpdateUserRequest dto, AppDbContext db, CurrentUser current, UserManager<ApplicationUser> users) => {
+            Input.Validate(dto); if (!Roles.All.Contains(dto.Role)) throw new AppException(400, "Geçersiz rol.");
+            await using var tx = await db.Database.BeginTransactionAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Tenants\" WHERE \"Id\" = {current.TenantId} FOR UPDATE");
+            var user = await db.Users.SingleOrDefaultAsync(u => u.Id == id) ?? throw new AppException(404, "Kullanıcı bulunamadı.");
+            var oldRoles = await users.GetRolesAsync(user);
+            if (oldRoles.Contains(Roles.Admin) && (!dto.IsActive || dto.Role != Roles.Admin)) {
+                var admins = await (from u in db.Users join ur in db.UserRoles on u.Id equals ur.UserId join r in db.Roles on ur.RoleId equals r.Id where u.IsActive && r.Name == Roles.Admin select u).CountAsync();
+                if (user.IsActive && admins <= 1) throw new AppException(400, "Firmanın son aktif yöneticisi değiştirilemez.");
+            }
+            if ((!dto.IsActive || dto.Role == Roles.Customer) && await db.Tickets.AnyAsync(t => t.AssignedToUserId == id && t.Status != Tickets.TicketStatus.Closed))
+                throw new AppException(400, "Önce kullanıcının açık taleplerini başka bir personele atayın.");
+            user.DisplayName = dto.DisplayName.Trim(); user.IsActive = dto.IsActive;
+            Check(await users.UpdateAsync(user));
+            if (!oldRoles.Contains(dto.Role)) { Check(await users.RemoveFromRolesAsync(user, oldRoles)); Check(await users.AddToRoleAsync(user, dto.Role)); }
+            Check(await users.UpdateSecurityStampAsync(user)); await tx.CommitAsync(); return Results.NoContent();
+        });
+    }
+}
