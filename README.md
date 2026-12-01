@@ -1,8 +1,142 @@
 # NovaDesk
 
-NovaSoft Teknoloji'nin çok firmalı destek ve talep yönetim ürünü. Bu repository, mevcut bir ekip ürününe katılan geliştiricinin yerel ortamda çalışabileceği başlangıç sürümüdür. Tüm örnek firma ve hesaplar sentetiktir.
+NovaDesk, ASP.NET Core, React, TypeScript ve PostgreSQL ile geliştirilen bir **Multi-Tenant SaaS destek talebi yönetim platformu** ve uzun vadeli **profesyonel yazılım mühendisliği simülasyonudur**.
 
-## Hızlı başlangıç — Docker
+## Projenin ortaya çıkış hikâyesi
+
+Bireysel projeler ve teknik eğitimler geliştirme becerileri kazandırırken, mevcut bir ürünün sorumluluğunu üstlenmek, ekip içinde iletişim kurmak ve bir şirketin iş akışına katılmak farklı deneyimler gerektirir. NovaDesk, yeni mezun bir bilgisayar mühendisinin bu süreçleri gerçekçi bir çalışma düzeni içinde deneyimleme ihtiyacından doğdu.
+
+Çalışma yalnızca bir portföy uygulaması ortaya çıkarmayı hedeflemez. Hazır bir kod tabanına katılma, gereksinimleri anlama, teknik kararları açıklama, hata araştırma, review geri bildirimlerini değerlendirme ve yapılan işi kanıtlarıyla raporlama sürecini de görünür kılar.
+
+## Projenin amacı
+
+Ürün tarafında firmaların kendi kullanıcılarını ve destek taleplerini güvenli biçimde yönetebildiği bir platform geliştirilir. Öğrenme tarafında teknik bilgiyi gerçekçi problemlere uygulama, bağımsız problem çözme, teknik iletişim, test disiplini ve sürdürülebilir yazılım geliştirme alışkanlıkları kazanma amaçlanır.
+
+Başlangıç kod tabanı yapay zekâ destekli hazırlanmıştır. Geliştirici, mevcut ürüne katılan Junior Full-Stack Developer olarak bu kodu inceler ve ilerleyen iş taleplerinde sorumluluk alır. Oryantasyon ile bağımsız geliştirme performansı ayrı değerlendirilir.
+
+## NovaSoft Teknoloji — Şirket simülasyonu
+
+**NovaSoft Teknoloji kurgusal bir şirkettir. Bu çalışma gerçek istihdam deneyimi değildir.** Aşağıdaki kişiler gerçek çalışanlar değil, yapay zekâ destekli mentor ve ekip etkileşimlerini yapılandıran simülasyon rolleridir.
+
+| Simülasyon üyesi | Rol | Odak |
+|---|---|---|
+| Emre | Tech Lead | Teknik yönlendirme, değerlendirme ve Code Review |
+| Mert | Backend Developer | API, domain ve veri erişimi |
+| Elif | Frontend Developer | Arayüz ve istemci veri yönetimi |
+| Zeynep | QA Engineer | Kabul kriterleri, test ve kalite |
+| Burak | Product Owner | Ürün gereksinimleri ve backlog |
+| Can | DevOps Engineer | Geliştirme ortamı ve dağıtım süreçleri |
+| Geliştirici | Junior Full-Stack Developer | Oryantasyon, uygulamalı görevler ve teknik iletişim |
+
+## Çalışma düzeni
+
+Hafta içi günlük **tahmini sekiz saatlik bir mesai planı** esas alınır; bu her gün gerçekten sekiz saat çalışıldığı iddiası değildir. Görev süreleri öğrenme ihtiyacına göre esnektir.
+
+Daily Stand-up, görev atama ve takip, teknik değerlendirme, Bug Investigation ve Debugging, kod geliştirme, Code Review, test, teknik dokümantasyon, mentor geri bildirimi ve gün sonu raporları çalışma düzeninin parçalarıdır. Yapılacak süreçler ile gerçekten tamamlanan işler günlük raporlarda ayrılır. Branch, commit, Pull Request ve Definition of Done kuralları [CONTRIBUTING.md](CONTRIBUTING.md) dosyasındadır.
+
+## NovaDesk ürünü hakkında
+
+Mevcut başlangıç sürümü şu özellikleri içerir:
+
+- Firma kapsamlı kullanıcı/rol yönetimi ve firma ayarları.
+- Login/logout, parola değiştirme ve iptal edilebilir oturumlar.
+- Talep oluşturma, listeleme, detay, düzenleme ve destek personeli atama.
+- Kategori ve öncelik seçimi; backend'de doğrulanan durum geçişleri ve yeniden açma.
+- Yorumlar, talep işlem geçmişi ve temel dashboard.
+- Arama, durum/öncelik filtreleri ve sayfalama; API'de kategori filtresi.
+- Rol bazlı navigasyon, profil, Unauthorized/Not Found ve loading/empty/error durumları.
+
+Talep yaşam döngüsü `Open → InProgress → Resolved → Closed` şeklindedir. `Resolved → InProgress` yeniden açma geçişidir. Çözüm için atanmış personel gerekir; kapalı talepler değiştirilemez. Firma oluşturma bu sürümde Development seed'i ile yapılır; self-service kayıt veya platform yöneticisi ekranı yoktur.
+
+## Kullanıcı rolleri
+
+| Rol | Mevcut yetkiler |
+|---|---|
+| Customer | Talep oluşturur; yalnızca kendi taleplerini görür. Kendi Open talebini düzenler, Closed olmayan talebine yorum ekler ve Resolved talebini yeniden açar. Personel atayamaz ve kullanıcı yönetemez. |
+| Support Agent (`SupportAgent`) | Kendi firmasındaki talepleri görür; kapalı olmayanları düzenler, aktif firma personeline atar, yorum ekler ve izin verilen durum geçişlerini uygular. |
+| Admin | Firma kapsamındaki talep yönetimine ek olarak kullanıcı oluşturur, rol/aktiflik bilgilerini ve firma ayarlarını yönetir. Başka firmaların verilerine erişemez. |
+
+Son aktif Admin kaldırılamaz. Kapalı olmayan atanmış talepleri bulunan personelin pasifleştirilmesi veya Customer yapılması öncesinde atamaları devredilmelidir. Ayrıntılar [domain belgesindedir](docs/domain-overview.md).
+
+## Teknoloji yığını
+
+| Alan | Teknolojiler ve repository'deki sürüm ailesi |
+|---|---|
+| Backend | C#, .NET 10, ASP.NET Core 10.0.15, EF Core 10.0.15, Npgsql EF provider 10.0.4 |
+| Frontend | React 19, TypeScript 5.9, Vite 7, React Router 7, TanStack Query 5, CSS, lucide-react |
+| Veritabanı | PostgreSQL 17; EF Core Migrations |
+| Güvenlik | ASP.NET Core Identity, JWT Bearer, RBAC ve Resource-Based Authorization |
+| Test ve kalite | xUnit 2.9.3, Microsoft.NET.Test.Sdk 17.14.1, HTTP kabul scripti, TypeScript strict ve ESLint 9 |
+| DevOps | Docker, Docker Compose, Nginx 1.28, Git, GitHub Actions, health checks |
+
+Host geliştirme ortamı .NET 10 SDK ve Node.js 24 gerektirir. Önceki teslimde .NET SDK 10.0.401 ve Node.js 24.13.1 kullanıldı. Kesin bağımlılıklar [backend projesi](src/backend/NovaDesk.Api/NovaDesk.Api.csproj), [frontend manifesti](src/frontend/package.json), [package-lock.json](src/frontend/package-lock.json), [tool manifesti](.config/dotnet-tools.json) ve [Compose](compose.yaml) dosyasındadır. Docker image etiketleri ve manifest sürüm aralıkları sabit image digest'i anlamına gelmez.
+
+## Yazılım mimarisi
+
+Backend, tek uygulama olarak dağıtılan **Modular Monolith** yapısındadır. Identity kimlik/oturum/kullanıcı yönetimini, Tenancy firma ayarlarını, Tickets talep yaşam döngüsünü taşır. Infrastructure ortak DbContext, migration, current-user çözümleme, seed ve merkezi hata yönetimini içerir. Ek generic repository veya microservice katmanı yoktur.
+
+React frontend, Docker ortamında Nginx üzerinden sunulur; `/api` istekleri backend'e proxy edilir. Host geliştirmede Vite proxy'si aynı API'ye bağlanır. TanStack Query server state'i, React yerel arayüz durumunu yönetir.
+
+```mermaid
+flowchart LR
+    UI[React + TypeScript] --> Proxy[Nginx veya Vite proxy]
+    Proxy --> API[ASP.NET Core API]
+    subgraph Monolith[Modular Monolith]
+        API --> Identity[Identity]
+        API --> Tenancy[Tenancy]
+        API --> Tickets[Tickets]
+        Identity --> Infra[Infrastructure / EF Core]
+        Tenancy --> Infra
+        Tickets --> Infra
+    end
+    Infra --> DB[(PostgreSQL)]
+```
+
+Ayrıntılar: [Mimari](docs/architecture.md) · [API](docs/api-overview.md) · [Kod standartları](docs/coding-standards.md).
+
+## Güvenlik mimarisi
+
+| Mekanizma | Mevcut uygulama |
+|---|---|
+| Multi-Tenancy / Tenant Isolation | Firma claim'i doğrulanmış oturumdan alınır; istemci TenantId ve sahiplik bilgisine güvenilmez. |
+| Global Query Filter | Firma kapsamlı entity okumaları DbContext'te filtrelenir; SaveChangesAsync tenant yazma sınırını denetler. |
+| Composite Foreign Key | Talep/kategori/kullanıcı ve yorum/geçmiş ilişkilerinde farklı tenant'ların bağlanmasını engeller. |
+| Authentication | Identity parola hash'i, parola politikası, lockout ve JWT doğrulaması kullanılır. |
+| JWT / Access Token | İmzalı token 10 dakika geçerlidir; frontend belleğinde tutulur. Issuer, Audience, imza ve süre doğrulanır. |
+| Refresh Token Rotation | Rastgele refresh token'ın yalnızca SHA-256 hash'i DB'de tutulur; yenilemede token değiştirilir. Session mutlak ömrü 7 gündür. |
+| Security Stamp / Session Revocation | Her korumalı istekte session ve kullanıcı/firma aktifliği kontrol edilir. Logout session'ı, parola ve kullanıcı güvenlik değişiklikleri mevcut stamp'e bağlı oturumları geçersiz kılar. |
+| RBAC / Resource-Based Authorization | Rol politikaları işlem yetkisini; TicketAccessHandler tenant ve talep sahipliğini denetler. UI görünürlüğü tek başına güvenlik değildir. |
+| Cookie / Origin / CORS | Refresh cookie HttpOnly ve SameSite=Strict'tir; Development dışında Secure kullanılır. Auth POST Origin kontrolü ve belirli origin'lerle CORS uygulanır. |
+| Rate Limiting | Auth grubunda IP/instance başına dakikada 40 istek sınırı; Identity'de beş hatalı parola sonrası 15 dakika lockout bulunur. |
+| Optimistic Concurrency | Ticket ve AuthSession version alanları concurrency token'dır; eski talep version'ı 409 üretir. |
+| Pessimistic Locking | Kullanıcı güncelleme transaction'ında tenant satırı `SELECT ... FOR UPDATE` ile kilitlenir; son aktif Admin kuralı korunur. |
+
+Production TLS termination, gerçek secret yönetimi ve operasyonel yedekleme bu yerel Compose tesliminin parçası değildir. Genel CSRF token altyapısı, veritabanı Row-Level Security ve sunucu taraflı cache uygulanmış olarak sunulmaz. Teknik ayrımlar [öğrenme sözlüğünde](docs/learning/day-001-glossary.md) açıklanır.
+
+## Proje klasör yapısı
+
+```text
+NovaDesk/
+├── README.md
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── docs/
+│   ├── workdays/day-001.md
+│   ├── learning/day-001-glossary.md
+│   └── mimari, domain, API, kurulum ve doğrulama belgeleri
+├── src/
+│   ├── backend/NovaDesk.Api/
+│   │   ├── Modules/Identity, Tenancy, Tickets
+│   │   └── Infrastructure/Migrations
+│   └── frontend/
+├── tests/NovaDesk.Tests/
+├── infra/
+├── scripts/
+├── .github/
+└── compose.yaml
+```
+
+## Kurulum ve çalıştırma
 
 Önkoşullar: çalışan Docker Desktop (Linux containers), Docker Compose v2 ve PowerShell. Komutları repository kökünde çalıştırın.
 
@@ -13,24 +147,24 @@ docker compose up -d --build --wait --wait-timeout 180
 docker compose ps
 ```
 
-`setup.ps1` mevcut `.env` dosyasını değiştirmez; ilk çalıştırmada rastgele PostgreSQL parolası ve JWT anahtarı üretir, host portlarını kontrol eder. `.env` Git tarafından dışlanır. Linux/macOS için `.env.example` dosyasını `.env` olarak kopyalayın; iki placeholder'ı rastgele değerlerle değiştirip portları kontrol edin. JWT anahtarı en az 32 byte olmalıdır.
+`setup.ps1` mevcut `.env` dosyasını değiştirmez. İlk çalıştırmada rastgele PostgreSQL parolası ve JWT anahtarı üretir; host portlarını kontrol eder. `.env` Git dışında tutulur. Linux/macOS'ta `.env.example` dosyasını `.env` olarak kopyalayın; iki secret placeholder'ını rastgele değerlerle değiştirip portları kontrol edin. JWT anahtarı en az 32 byte olmalıdır.
 
-Varsayılan adresler:
+Ortam alanları: `POSTGRES_PASSWORD`, `JWT_KEY`, `SEED_PASSWORD`, `FRONTEND_PORT` ve `BACKEND_PORT`. Compose bunları API'nin connection string, JWT, seed ve origin ayarlarına aktarır. `docker compose config` çıktısı secret içerebildiğinden doğrulamada `--quiet` kullanın.
 
-| Servis | Adres |
+| Servis | Varsayılan adres |
 |---|---|
-| Web uygulaması | http://localhost:5175 |
-| Web API | http://localhost:5085 |
+| Frontend | http://localhost:5175 |
+| Backend | http://localhost:5085 |
 | Readiness | http://localhost:5085/health/ready |
-| OpenAPI (Development) | http://localhost:5085/openapi/v1.json |
+| OpenAPI — Development | http://localhost:5085/openapi/v1.json |
 
-Port doluysa kurulum scripti sonraki boş portu seçer; gerçek değerleri `.env` içindeki `FRONTEND_PORT` ve `BACKEND_PORT` alanlarından okuyun. PostgreSQL varsayılan olarak host'a yayınlanmaz. Compose project adı `novadesk`, volume adı `novadesk_postgres_data` olur. Başka projelerin kaynakları kullanılmaz.
+Port doluysa script sonraki boş portu seçer; gerçek değerler `.env` içindedir. PostgreSQL varsayılan olarak host'a yayınlanmaz. Compose project adı `novadesk`, volume adı `novadesk_postgres_data` olur; diğer projelerin kaynakları kullanılmaz.
 
-Development başlangıcında EF Core migration uygulanır ve üç firma, her firmada beş kullanıcı, üç kategori, on iki talep, yorumlar ve geçmiş oluşturulur. Seed firma bazında transaction kullanır; mevcut firmaları tekrar oluşturmaz. Volume sonraki başlatmalarda korunur.
+Development başlangıcında migration uygulanır; üç firma, her firmada beş kullanıcı, üç kategori, on iki talep, yorumlar ve geçmiş oluşturulur. Seed firma bazında transaction kullanır, mevcut firmayı tekrar oluşturmaz. Volume yeniden başlatmalarda korunur. Host geliştirme, isteğe bağlı DB portu ve migration komutları [kurulum belgesindedir](docs/development-setup.md).
 
-## Geliştirme hesapları
+### Yalnızca geliştirme ortamına ait demo hesapları
 
-Yalnızca yerel Development ortamı için ortak başlangıç parolası: **`NovaDesk.Demo!2026`**. `.env` içindeki `SEED_PASSWORD` ilk seed'de kullanılır; sonradan değiştirmek mevcut hesapların parolasını değiştirmez.
+Ortak sentetik başlangıç parolası: **`NovaDesk.Demo!2026`**. `.env` içindeki `SEED_PASSWORD` ilk seed'de kullanılır; sonradan değişmesi mevcut hesap parolalarını değiştirmez. Bunlar gerçek kullanıcı veya production erişim bilgileri değildir.
 
 | Firma kodu | Firma | Admin | Support Agent | Customer |
 |---|---|---|---|---|
@@ -38,11 +172,19 @@ Yalnızca yerel Development ortamı için ortak başlangıç parolası: **`NovaD
 | `poyraz` | Poyraz Yazılım | `admin@poyraz.example` | `agent@poyraz.example` | `customer@poyraz.example` |
 | `meridyen` | Meridyen Enerji | `admin@meridyen.example` | `agent@meridyen.example` | `customer@meridyen.example` |
 
-Her firmada ayrıca `agent2@<firma>.example` ve `customer2@<firma>.example` bulunur. Giriş ekranında firma kodu, e-posta ve parola birlikte girilir. Örnek hesaplar gerçek kullanıcı hesabı değildir.
+Her firmada `agent2@<firma>.example` ve `customer2@<firma>.example` hesapları da bulunur. Girişte firma kodu, e-posta ve parola birlikte girilir.
 
-## Geliştirme ve doğrulama
+### Ortamın yönetimi
 
-Host üzerinde geliştirme için .NET 10 SDK ve Node.js 24 gerekir. Global araç yüklemek gerekmez; EF aracı repository manifestinden restore edilir.
+```powershell
+docker compose logs --tail 100 backend
+docker compose stop
+docker compose start
+```
+
+Komutları bu repository'de çalıştırın; veri korumak için volume silmeyin. Bu Compose Development içindir: host portları loopback'e bağlı, örnek hesaplar ve OpenAPI aktiftir. Production için HTTPS termination, gerçek secret yönetimi, `Production` ortamı, kontrollü origin/host ayarları ve ayrı migration dağıtım adımı gerekir. Production'da otomatik seed/migration çalışmaz; refresh cookie Secure olur.
+
+## Test ve kalite süreçleri
 
 ```powershell
 dotnet tool restore
@@ -56,39 +198,33 @@ npm --prefix src/frontend run build
 node scripts/smoke.mjs
 ```
 
-Son komut çalışan Docker API'sini kullanır; sentetik bir talep ve sonradan pasifleştirilen bir test kullanıcısı ekler. Veri silmez. Sonuç `TestResults/smoke.json` dosyasına yazılır. Ayrıntılar: [kurulum](docs/development-setup.md), [test yaklaşımı](docs/testing.md).
+EF aracı repository manifestinden restore edilir; global araç kurulumu gerekmez. Kabul scripti çalışan Development API'sine sentetik bir talep ve sonradan pasifleştirilen bir kullanıcı ekler; veri silmez. Sonuçlar `TestResults/` altında Git dışında tutulur.
 
-## Ürün kapsamı
+**1 Aralık 2026 başlangıç tesliminde daha önce doğrulanan sonuçlar:** 52/52 backend testi, 76/76 API kabul kontrolü, 17/17 HTTP sunum kontrolü; frontend typecheck/lint/build başarılı ve üç Docker servisi healthy. Bunlar bu dokümantasyon güncellemesinde yeniden çalıştırılmış testler değildir. Tenant izolasyonu Atlas–Poyraz ve Customer sahipliği senaryolarıyla kontrol edilmiştir.
 
-Firma ayarları, firma içi kullanıcı/rol yönetimi, Identity + JWT oturumları, talep oluşturma/düzenleme/atama, öncelik, backend doğrulamalı durum geçişleri, yeniden açma, yorum ve işlem geçmişi, dashboard, arama/filtre/sayfalama mevcuttur. Kullanıcılar, profil ve ayarlar ekranları role göre sunulur; güvenlik API'de uygulanır.
+Görsel tarayıcı otomasyonu tamamlanmamıştır. Geliştiricinin Day 001 manuel incelemesi ayrı bir öğrenme faaliyetidir. GitHub Actions workflow'u vardır; uzak çalışmanın başarılı olduğu varsayılmaz. Ayrıntılar: [test yaklaşımı](docs/testing.md), [teslim kanıtı ve sınırları](docs/verification.md), [manuel kontrol listesi](docs/manual-ui-checklist.md).
 
-Talep akışı: `Open → InProgress → Resolved → Closed`. `Resolved → InProgress` yeniden açma akışıdır. Customer yalnızca kendi taleplerine erişir; kendi açık talebini düzenleyebilir, kapalı olmayan talebine yorum ekleyebilir ve çözülen talebini yeniden açabilir. Staff firma kapsamındaki talepleri yönetir. Çözüm için atanmış personel gerekir. Kapalı talepler değiştirilemez.
+## Günlük gelişim takibi
 
-Bu sürümde firma açılışı geliştirme seed'i ile yapılır; firma yöneticisi kendi adını ve destek ayarlarını yönetir. Genel firma oluşturma/self-service kayıt veya platform yöneticisi arayüzü yoktur.
+| Gün | Tarih | Konu | Durum | Günlük rapor | Teknik sözlük |
+|---|---|---|---|---|---|
+| 001 | 01.12.2026 | Şirket ve proje oryantasyonu | Tamamlandı | [Day 001 raporu](docs/workdays/day-001.md) | [Day 001 sözlüğü](docs/learning/day-001-glossary.md) |
 
-## Repository
+ONB-005 teknik değerlendirmesi ikinci iş gününe ertelenmiştir; tamamlanan oryantasyon, bu görevin tamamlandığı anlamına gelmez. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
 
-```text
-src/backend/NovaDesk.Api/   API, Identity, Tenancy, Tickets, Infrastructure/Migrations
-src/frontend/              React + TypeScript uygulaması
-tests/NovaDesk.Tests/      xUnit domain ve yetkilendirme testleri
-scripts/                  Kurulum, yerel API çalıştırma, HTTP kabul testi
-infra/                    Nginx ve isteğe bağlı yerel DB portu
-docs/                     Mimari, domain, API, kurulum, test ve kod standartları
-.github/                  CI workflow ve PR şablonu
-compose.yaml              İzole yerel geliştirme ortamı
-```
+## Ürün backlog'u
 
-Backend ASP.NET Core/EF Core 10, Npgsql 10, PostgreSQL 17; frontend React 19, React Router 7, TanStack Query 5, TypeScript 5.9 ve Vite 7 kullanır. Kesin bağımlılıklar `.csproj`, tool manifesti ve `package-lock.json` dosyalarındadır.
+| Kimlik | Problem | Durum |
+|---|---|---|
+| ND-001 | Customer rolünde Tüm talepler ve Taleplerim menülerinin aynı kayıtları göstermesi. | Açık |
+| ND-002 | Türkçe arayüzde işlem geçmişindeki durum ifadelerinin İngilizce gösterilmesi. | Açık |
 
-## Ortamın yönetimi
+## Gelecek geliştirmeler
 
-```powershell
-docker compose logs --tail 100 backend
-docker compose stop
-docker compose start
-```
+Ürün ilerleyen iş günlerinde gereksinimler, backlog görevleri, testler ve mentor değerlendirmeleri doğrultusunda geliştirilecektir. Bağımsız teknik değerlendirme, uygulamalı geliştirme ve teknik iletişim çalışmaları bu sürecin parçasıdır. Henüz kesinleşmeyen özellikler için teslim tarihi veya kapsam taahhüdü verilmez; açık maddelerin çözümleri bu belgede hazırlanmaz.
 
-Komutları bu repository'de çalıştırın. Veri korumak için volume silmeyin. Bu Compose geliştirme içindir: host portları loopback'e bağlıdır, örnek hesaplar aktiftir ve OpenAPI açıktır. Production için HTTPS termination, gerçek secret yönetimi, `Production` ortamı, kontrollü origin/host ayarları ve ayrı migration dağıtım adımı gerekir. Production'da otomatik seed/migration çalışmaz, refresh cookie `Secure` olur.
+## Proje hakkında açıklama
 
-Katkı süreci için [CONTRIBUTING.md](CONTRIBUTING.md), sürüm notları için [CHANGELOG.md](CHANGELOG.md), teslim doğrulaması için [docs/verification.md](docs/verification.md) dosyalarını okuyun.
+NovaDesk bireysel öğrenme ve mesleki gelişim amacıyla yürütülür. Yapay zekâ destekli geliştirme, mentorluk ve simüle ekip rolleri şeffaf biçimde kullanılır. Raporlar gerçek çalışma iddialarını, kullanıcı tarafından aktarılan gözlemleri, planları ve araçlarla doğrulanmış teknik sonuçları birbirinden ayırır. NovaSoft ve ekip kurgusaldır; repository gerçek bir işveren referansı veya istihdam kaydı değildir.
+
+[Katkı süreci](CONTRIBUTING.md) · [Değişiklik günlüğü](CHANGELOG.md) · [Mimari](docs/architecture.md) · [API](docs/api-overview.md)
