@@ -28,7 +28,7 @@ public static class SeedData
             db.Categories.AddRange(categories); await db.SaveChangesAsync();
             var members = new List<ApplicationUser>();
             foreach (var (alias, display, role) in new[] { ("admin", "Demo Yönetici", Roles.Admin), ("agent", "Demo Destek Uzmanı", Roles.Agent), ("agent2", "Demo Destek Uzmanı 2", Roles.Agent), ("customer", "Demo Müşteri", Roles.Customer), ("customer2", "Demo Müşteri 2", Roles.Customer) }) {
-                var user = new ApplicationUser { Id = Guid.NewGuid(), TenantId = tenant.Id, UserName = $"{tenant.Id}:{alias}@{slug}.example", Email = $"{alias}@{slug}.example", DisplayName = display, EmailConfirmed = true, LockoutEnabled = true };
+                var user = new ApplicationUser { Id = Guid.NewGuid(), TenantId = tenant.Id, UserName = Guid.NewGuid().ToString("N"), Email = $"{alias}@{slug}.example", DisplayName = display, EmailConfirmed = true, LockoutEnabled = true };
                 Ensure(await users.CreateAsync(user, password)); Ensure(await users.AddToRoleAsync(user, role)); members.Add(user);
             }
             var titles = new[] { "Yönetim paneline giriş yapılamıyor", "Sipariş ekranı yavaş açılıyor", "Fatura adresi güncelleme talebi", "Kullanıcı yetkilerinin kontrolü", "Rapor indirme sırasında hata", "Yeni ekip hesabı açılması", "Abonelik planı hakkında bilgi", "Mobil görünümde tablo sorunu", "Oturum zaman aşımı bildirimi", "Ürün listesinin sıralanması", "Ödeme kaydının kontrol edilmesi", "Hesap doğrulama desteği" };

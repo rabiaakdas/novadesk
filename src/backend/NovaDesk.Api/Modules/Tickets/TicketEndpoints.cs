@@ -6,11 +6,11 @@ using NovaDesk.Api.Modules.Identity;
 
 namespace NovaDesk.Api.Modules.Tickets;
 
-public record CreateTicketRequest([Required, StringLength(200, MinimumLength = 5)] string Title, [Required, StringLength(10000, MinimumLength = 10)] string Description, Guid CategoryId, [EnumDataType(typeof(TicketPriority))] TicketPriority Priority);
-public record EditTicketRequest([Required, StringLength(200, MinimumLength = 5)] string Title, [Required, StringLength(10000, MinimumLength = 10)] string Description, Guid CategoryId, [EnumDataType(typeof(TicketPriority))] TicketPriority Priority, Guid Version);
-public record StatusRequest([EnumDataType(typeof(TicketStatus))] TicketStatus Status, Guid Version);
+public record CreateTicketRequest([property: Required, StringLength(200, MinimumLength = 5)] string Title, [property: Required, StringLength(10000, MinimumLength = 10)] string Description, Guid CategoryId, [property: EnumDataType(typeof(TicketPriority))] TicketPriority Priority);
+public record EditTicketRequest([property: Required, StringLength(200, MinimumLength = 5)] string Title, [property: Required, StringLength(10000, MinimumLength = 10)] string Description, Guid CategoryId, [property: EnumDataType(typeof(TicketPriority))] TicketPriority Priority, Guid Version);
+public record StatusRequest([property: EnumDataType(typeof(TicketStatus))] TicketStatus Status, Guid Version);
 public record AssignRequest(Guid? UserId, Guid Version);
-public record CommentRequest([Required, StringLength(4000, MinimumLength = 1)] string Body);
+public record CommentRequest([property: Required, StringLength(4000, MinimumLength = 1)] string Body);
 
 public static class TicketEndpoints
 {

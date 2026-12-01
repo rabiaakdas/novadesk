@@ -5,8 +5,8 @@ using NovaDesk.Api.Infrastructure;
 
 namespace NovaDesk.Api.Modules.Identity;
 
-public record CreateUserRequest([Required, StringLength(120, MinimumLength = 2)] string DisplayName, [Required, EmailAddress, MaxLength(254)] string Email, [Required, MinLength(12), MaxLength(128)] string Password, [Required] string Role);
-public record UpdateUserRequest([Required, StringLength(120, MinimumLength = 2)] string DisplayName, [Required] string Role, bool IsActive);
+public record CreateUserRequest([property: Required, StringLength(120, MinimumLength = 2)] string DisplayName, [property: Required, EmailAddress, MaxLength(254)] string Email, [property: Required, MinLength(12), MaxLength(128)] string Password, [property: Required] string Role);
+public record UpdateUserRequest([property: Required, StringLength(120, MinimumLength = 2)] string DisplayName, [property: Required] string Role, bool IsActive);
 
 public static class UserEndpoints
 {
@@ -25,7 +25,7 @@ public static class UserEndpoints
             await using var tx = await db.Database.BeginTransactionAsync();
             var email = users.NormalizeEmail(dto.Email);
             if (await db.Users.AnyAsync(u => u.NormalizedEmail == email)) throw new AppException(409, "Bu e-posta firmada kayıtlı.");
-            var user = new ApplicationUser { Id = Guid.NewGuid(), TenantId = current.TenantId, DisplayName = dto.DisplayName.Trim(), Email = dto.Email, UserName = $"{current.TenantId}:{dto.Email}", LockoutEnabled = true };
+            var user = new ApplicationUser { Id = Guid.NewGuid(), TenantId = current.TenantId, DisplayName = dto.DisplayName.Trim(), Email = dto.Email, UserName = Guid.NewGuid().ToString("N"), LockoutEnabled = true };
             Check(await users.CreateAsync(user, dto.Password)); Check(await users.AddToRoleAsync(user, dto.Role)); await tx.CommitAsync();
             return Results.Created($"/api/users/{user.Id}", new { user.Id });
         });

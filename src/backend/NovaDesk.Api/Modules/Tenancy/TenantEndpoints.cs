@@ -5,7 +5,7 @@ using NovaDesk.Api.Modules.Identity;
 
 namespace NovaDesk.Api.Modules.Tenancy;
 
-public record SettingsRequest([Required, StringLength(160, MinimumLength = 2)] string Name, [Required, EmailAddress, MaxLength(254)] string SupportEmail, [Required, MaxLength(500)] string WelcomeMessage);
+public record SettingsRequest([property: Required, StringLength(160, MinimumLength = 2)] string Name, [property: Required, EmailAddress, MaxLength(254)] string SupportEmail, [property: Required, MaxLength(500)] string WelcomeMessage);
 
 public static class TenantEndpoints
 {

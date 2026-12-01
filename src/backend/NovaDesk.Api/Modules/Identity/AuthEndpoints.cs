@@ -10,8 +10,8 @@ using NovaDesk.Api.Infrastructure;
 
 namespace NovaDesk.Api.Modules.Identity;
 
-public record LoginRequest([Required, MaxLength(80)] string Tenant, [Required, EmailAddress] string Email, [Required, MaxLength(128)] string Password);
-public record PasswordRequest([Required] string CurrentPassword, [Required, MinLength(12), MaxLength(128)] string NewPassword);
+public record LoginRequest([property: Required, MaxLength(80)] string Tenant, [property: Required, EmailAddress] string Email, [property: Required, MaxLength(128)] string Password);
+public record PasswordRequest([property: Required] string CurrentPassword, [property: Required, MinLength(12), MaxLength(128)] string NewPassword);
 
 public sealed class TokenService(IConfiguration config, IWebHostEnvironment env)
 {
