@@ -1,0 +1,50 @@
+name: NovaDesk CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - run: dotnet restore NovaDesk.sln
+      - run: dotnet build NovaDesk.sln --no-restore -c Release
+      - run: dotnet test NovaDesk.sln --no-build -c Release --logger "trx;LogFileName=backend.trx" --results-directory TestResults
+      - run: dotnet tool restore
+      - run: dotnet ef migrations has-pending-model-changes --project src/backend/NovaDesk.Api
+      - run: npm --prefix src/frontend ci
+      - run: npm --prefix src/frontend run typecheck
+      - run: npm --prefix src/frontend run lint
+      - run: npm --prefix src/frontend run build
+      - name: Configure isolated development stack
+        shell: pwsh
+        run: |
+          $db = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+          $jwt = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+          "POSTGRES_PASSWORD=$db`nJWT_KEY=$jwt`nSEED_PASSWORD=NovaDesk.Demo!2026`nFRONTEND_PORT=5175`nBACKEND_PORT=5085" | Set-Content .env
+      - run: docker compose config --quiet
+      - run: docker compose up -d --build --wait --wait-timeout 180
+      - run: node scripts/smoke.mjs
+      - name: Container status
+        if: always()
+        run: docker compose ps
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: TestResults/
+      - name: Stop this CI stack
+        if: always()
+        run: docker compose down

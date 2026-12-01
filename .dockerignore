@@ -1,0 +1,9 @@
+.git
+.env
+.local
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+TestResults

@@ -1,0 +1,58 @@
+name: novadesk
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: novadesk
+      POSTGRES_USER: novadesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1 first}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U novadesk -d novadesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  backend:
+    build:
+      context: .
+      dockerfile: src/backend/NovaDesk.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__Default: Host=postgres;Database=novadesk;Username=novadesk;Password=${POSTGRES_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?Run scripts/setup.ps1 first}
+      Seed__Password: ${SEED_PASSWORD:?Set development seed password}
+      Database__Initialize: "true"
+      AllowedOrigins__0: http://localhost:${FRONTEND_PORT:-5175}
+      AllowedOrigins__1: http://127.0.0.1:${FRONTEND_PORT:-5175}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-5085}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 12
+    restart: unless-stopped
+  frontend:
+    build:
+      context: .
+      dockerfile: src/frontend/Dockerfile
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5175}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+volumes:
+  postgres_data:
