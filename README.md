@@ -44,6 +44,8 @@ Mevcut başlangıç sürümü şu özellikleri içerir:
 - Kategori ve öncelik seçimi; backend'de doğrulanan durum geçişleri ve yeniden açma.
 - Yorumlar, talep işlem geçmişi ve temel dashboard.
 - Arama, durum/öncelik filtreleri ve sayfalama; API'de kategori filtresi.
+- Admin ve SupportAgent için atama filtresi: tüm atamalar, atanmamış, bana atanan veya API üzerinden seçilen personelin talepleri. Mevcut filtrelerle birlikte çalışır; Taleplerim oluşturduğunuz talepler anlamını korur.
+- Türkçeleştirilmiş durum değişikliği geçmişi; tanınmayan geçmiş metinleri korunur.
 - Rol bazlı navigasyon, profil, Unauthorized/Not Found ve loading/empty/error durumları.
 
 Talep yaşam döngüsü `Open → InProgress → Resolved → Closed` şeklindedir. `Resolved → InProgress` yeniden açma geçişidir. Çözüm için atanmış personel gerekir; kapalı talepler değiştirilemez. Firma oluşturma bu sürümde Development seed'i ile yapılır; self-service kayıt veya platform yöneticisi ekranı yoktur.
@@ -66,7 +68,7 @@ Son aktif Admin kaldırılamaz. Kapalı olmayan atanmış talepleri bulunan pers
 | Frontend | React 19, TypeScript 5.9, Vite 7, React Router 7, TanStack Query 5, CSS, lucide-react |
 | Veritabanı | PostgreSQL 17; EF Core Migrations |
 | Güvenlik | ASP.NET Core Identity, JWT Bearer, RBAC ve Resource-Based Authorization |
-| Test ve kalite | xUnit 2.9.3, Microsoft.NET.Test.Sdk 17.14.1, HTTP kabul scripti, TypeScript strict ve ESLint 9 |
+| Test ve kalite | xUnit 2.9.3, Microsoft.NET.Test.Sdk 17.14.1, Node.js yerleşik frontend testleri, HTTP kabul scripti, TypeScript strict ve ESLint 9 |
 | DevOps | Docker, Docker Compose, Nginx 1.28, Git, GitHub Actions, health checks |
 
 Host geliştirme ortamı .NET 10 SDK ve Node.js 24 gerektirir. Önceki teslimde .NET SDK 10.0.401 ve Node.js 24.13.1 kullanıldı. Kesin bağımlılıklar [backend projesi](src/backend/NovaDesk.Api/NovaDesk.Api.csproj), [frontend manifesti](src/frontend/package.json), [package-lock.json](src/frontend/package-lock.json), [tool manifesti](.config/dotnet-tools.json) ve [Compose](compose.yaml) dosyasındadır. Docker image etiketleri ve manifest sürüm aralıkları sabit image digest'i anlamına gelmez.
@@ -121,8 +123,8 @@ NovaDesk/
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── docs/
-│   ├── workdays/day-001.md
-│   ├── learning/day-001-glossary.md
+│   ├── workdays/day-001.md, day-002.md
+│   ├── learning/day-001-glossary.md, day-002-glossary.md
 │   └── mimari, domain, API, kurulum ve doğrulama belgeleri
 ├── src/
 │   ├── backend/NovaDesk.Api/
@@ -194,30 +196,35 @@ dotnet test NovaDesk.sln --logger "trx;LogFileName=backend.trx" --results-direct
 npm --prefix src/frontend ci
 npm --prefix src/frontend run typecheck
 npm --prefix src/frontend run lint
+npm --prefix src/frontend test
 npm --prefix src/frontend run build
 node scripts/smoke.mjs
 ```
 
-EF aracı repository manifestinden restore edilir; global araç kurulumu gerekmez. Kabul scripti çalışan Development API'sine sentetik bir talep ve sonradan pasifleştirilen bir kullanıcı ekler; veri silmez. Sonuçlar `TestResults/` altında Git dışında tutulur.
+EF aracı repository manifestinden restore edilir; global araç kurulumu gerekmez. Kabul scripti çalışan Development API'sine ND-005 için iki tenant'ta toplam 10 sentetik talep, mevcut smoke akışı için ayrıca bir talep ve sonradan pasifleştirilen bir kullanıcı ekler; veri silmez. Tekrarlanan çalıştırmalar yerel liste ve dashboard sayılarını artırabilir. Sonuçlar `TestResults/` altında Git dışında tutulur.
 
 **1 Aralık 2026 başlangıç tesliminde daha önce doğrulanan sonuçlar:** 52/52 backend testi, 76/76 API kabul kontrolü, 17/17 HTTP sunum kontrolü; frontend typecheck/lint/build başarılı ve üç Docker servisi healthy. Bunlar bu dokümantasyon güncellemesinde yeniden çalıştırılmış testler değildir. Tenant izolasyonu Atlas–Poyraz ve Customer sahipliği senaryolarıyla kontrol edilmiştir.
 
-Görsel tarayıcı otomasyonu tamamlanmamıştır. Geliştiricinin Day 001 manuel incelemesi ayrı bir öğrenme faaliyetidir. GitHub Actions workflow'u vardır; uzak çalışmanın başarılı olduğu varsayılmaz. Ayrıntılar: [test yaklaşımı](docs/testing.md), [teslim kanıtı ve sınırları](docs/verification.md), [manuel kontrol listesi](docs/manual-ui-checklist.md).
+**2 Aralık 2026 ND-005 teslimi:** Yerelde 52/52 backend testi, 241/241 API kontrolü (165 yeni + 76 mevcut) ve 63/63 frontend testi geçti. Kullanıcı 16/16 manuel kabul testi bildirdi; bu sonuç otomatik tarayıcı doğrulaması değildir. [PR CI](https://github.com/rabiaakdas/novadesk/actions/runs/46874685257) ve [merge sonrası CI](https://github.com/rabiaakdas/novadesk/actions/runs/46875204493) durumları GitHub kayıtlarından başarılı olarak doğrulandı. Bunlar gün sonu belgelemesi sırasında yeniden çalıştırılan testler değildir. Kanıt türleri ve sınırlar [ikinci gün raporunda](docs/workdays/day-002.md) ayrılmıştır. Ayrıntılar: [test yaklaşımı](docs/testing.md), [teslim kanıtı ve sınırları](docs/verification.md), [manuel kontrol listesi](docs/manual-ui-checklist.md).
 
 ## Günlük gelişim takibi
 
 | Gün | Tarih | Konu | Durum | Günlük rapor | Teknik sözlük |
 |---|---|---|---|---|---|
 | 001 | 01.12.2026 | Şirket ve proje oryantasyonu | Tamamlandı | [Day 001 raporu](docs/workdays/day-001.md) | [Day 001 sözlüğü](docs/learning/day-001-glossary.md) |
+| 002 | 02.12.2026 | Teknik değerlendirme, hata analizi, CI ve atama filtreleme | Tamamlandı | [Day 002 raporu](docs/workdays/day-002.md) | [Day 002 sözlüğü](docs/learning/day-002-glossary.md) |
 
-ONB-005 teknik değerlendirmesi ikinci iş gününe ertelenmiştir; tamamlanan oryantasyon, bu görevin tamamlandığı anlamına gelmez. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
+Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçlar ve bağımsız kodlama performansı hakkında doğrulanmamış başarı iddiası yapılmaz. ND-001, ND-002, ND-004 ve ND-005 main'e merge edildi; ND-003 aynı commit üzerinde başarılı CI yeniden çalıştırmasıyla sonuçlandı. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
 
-## Ürün backlog'u
+## Ürün backlog'u ve tamamlanan işler
 
 | Kimlik | Problem | Durum |
 |---|---|---|
-| ND-001 | Customer rolünde Tüm talepler ve Taleplerim menülerinin aynı kayıtları göstermesi. | Açık |
-| ND-002 | Türkçe arayüzde işlem geçmişindeki durum ifadelerinin İngilizce gösterilmesi. | Açık |
+| ND-001 | Customer navigasyonundaki tekrarlanan menü. | Tamamlandı — [PR #1](https://github.com/rabiaakdas/novadesk/pull/1) |
+| ND-002 | İşlem geçmişi durumlarının Türkçeleştirilmesi. | Tamamlandı — [PR #2](https://github.com/rabiaakdas/novadesk/pull/2) |
+| ND-003 | CI bağlantı zaman aşımı. | Yeniden çalıştırma başarılı; ayrı kod değişikliği yok. |
+| ND-004 | GitHub Actions bağımlılık güncellemesi. | Tamamlandı — [PR #3](https://github.com/rabiaakdas/novadesk/pull/3) |
+| ND-005 | Backend ve frontend gelişmiş atama filtreleri. | Tamamlandı — [PR #4](https://github.com/rabiaakdas/novadesk/pull/4) |
 
 ## Gelecek geliştirmeler
 
