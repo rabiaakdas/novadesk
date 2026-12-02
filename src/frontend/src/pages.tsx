@@ -5,6 +5,7 @@ import { Plus, Search, Ticket as TicketIcon, CircleDot, Clock3, CircleCheck, Ale
 import { api, auth, date, priorityLabels, roleLabels, statusLabels, type Agent, type Category, type Priority, type Role, type Status, type Tenant, type Ticket, type TicketDetail, type TicketPage, type User } from './api';
 import { Empty, ErrorState, Loading } from './main';
 import { formatHistoryDetail } from './history';
+import { canFilterAssignment, ticketListQuery, updateTicketFilters, type TicketFilters } from './ticketFilters';
 
 function PageHeader({ title, text, action }: { title: string; text: string; action?: React.ReactNode }) { return <div className="page-header"><div><span className="eyebrow">DESTEK MERKEZİ</span><h1>{title}</h1><p className="muted">{text}</p></div>{action}</div>; }
 function NewTicketLink() { return <Link className="button primary" to="/tickets/new"><Plus size={18}/>Yeni talep</Link>; }
@@ -22,10 +23,42 @@ export function Dashboard() {
 }
 function LifeBuoyGraphic() { return <div className="ring"><div/><span/></div>; }
 export function TicketList({ mine = false }: { mine?: boolean }) {
-  const [search, setSearch] = useState(''); const [status, setStatus] = useState(''); const [priority, setPriority] = useState(''); const [page, setPage] = useState(1);
-  const params = new URLSearchParams({ page: String(page), pageSize: '10', mine: String(mine), ...(search ? { search } : {}), ...(status ? { status } : {}), ...(priority ? { priority } : {}) });
-  const result = useQuery({ queryKey: ['tickets', mine, search, status, priority, page], queryFn: () => api<TicketPage>(`/tickets?${params}`) });
-  return <><PageHeader title={mine ? 'Taleplerim' : 'Destek talepleri'} text={mine ? 'Oluşturduğunuz talepleri ve çözüm sürecini takip edin.' : 'Talepleri inceleyin, önceliklendirin ve ekibinizle çözün.'} action={<NewTicketLink/>}/><section className="panel"><div className="filters"><div className="search"><Search size={18}/><input aria-label="Talep başlığında ara" placeholder="Taleplerde ara…" value={search} maxLength={200} onChange={e => { setSearch(e.target.value); setPage(1); }}/></div><SlidersHorizontal size={18} className="muted"/><select aria-label="Duruma göre filtrele" value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}><option value="">Tüm durumlar</option>{Object.entries(statusLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select><select aria-label="Önceliğe göre filtrele" value={priority} onChange={e => { setPriority(e.target.value); setPage(1); }}><option value="">Tüm öncelikler</option>{Object.entries(priorityLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>{result.isPending ? <Loading/> : result.error ? <ErrorState error={result.error}/> : <>{result.data.items.length ? <TicketTable items={result.data.items}/> : <Empty text="Eşleşen talep bulunamadı."/>}<div className="pagination"><span>{result.data.total} kayıt · Sayfa {page} / {Math.max(1, Math.ceil(result.data.total / 10))}</span><div><button disabled={page === 1} onClick={() => setPage(page - 1)}>Önceki</button><button disabled={page * 10 >= result.data.total} onClick={() => setPage(page + 1)}>Sonraki</button></div></div></>}</section></>;
+  const [filters, setFilters] = useState<TicketFilters>({ search: '', status: '', priority: '', assignment: '', page: 1 });
+  const { search, status, priority, assignment, page } = filters;
+  const role = auth.get()?.user.role;
+  const showAssignment = canFilterAssignment(role);
+  const agents = useQuery({ queryKey: ['agents'], queryFn: () => api<Agent[]>('/agents'), enabled: showAssignment });
+  const query = ticketListQuery(filters, mine, role);
+  const result = useQuery({ queryKey: query.queryKey, queryFn: () => api<TicketPage>(query.path) });
+  const changeFilters = (change: Partial<Omit<TicketFilters, 'page'>>) => setFilters(previous => updateTicketFilters(previous, change));
+  return <>
+    <PageHeader title={mine ? 'Taleplerim' : 'Destek talepleri'} text={mine ? 'Oluşturduğunuz talepleri ve çözüm sürecini takip edin.' : 'Talepleri inceleyin, önceliklendirin ve ekibinizle çözün.'} action={<NewTicketLink/>}/>
+    <section className="panel">
+      <div className={showAssignment ? 'filters assignment-filters' : 'filters'}>
+        <div className="search"><Search size={18}/><input aria-label="Talep başlığında ara" placeholder="Taleplerde ara…" value={search} maxLength={200} onChange={e => changeFilters({ search: e.target.value })}/></div>
+        <SlidersHorizontal size={18} className="muted"/>
+        <select aria-label="Duruma göre filtrele" value={status} onChange={e => changeFilters({ status: e.target.value })}><option value="">Tüm durumlar</option>{Object.entries(statusLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <select aria-label="Önceliğe göre filtrele" value={priority} onChange={e => changeFilters({ priority: e.target.value })}><option value="">Tüm öncelikler</option>{Object.entries(priorityLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        {showAssignment && <select className="assignment-select" aria-label="Atamaya göre filtrele" value={assignment} onChange={e => changeFilters({ assignment: e.target.value })}>
+          <option value="">Tüm atamalar</option>
+          <option value="unassigned">Atanmamış talepler</option>
+          <option value="assignedToMe">Bana atanan talepler</option>
+          {agents.isPending && <option disabled>Personel listesi yükleniyor…</option>}
+          {agents.data && <optgroup label="Destek personelleri">{agents.data.map(agent => <option key={agent.id} value={agent.id}>{agent.displayName}</option>)}</optgroup>}
+          {agents.data?.length === 0 && <option disabled>Destek personeli bulunamadı</option>}
+        </select>}
+      </div>
+      {showAssignment && agents.isPending && <p className="assignment-feedback muted" role="status">Personel listesi yükleniyor…</p>}
+      {showAssignment && agents.error && <div className="assignment-feedback error" role="alert">Personel listesi yüklenemedi. Genel atama filtrelerini kullanabilirsiniz. <button disabled={agents.isFetching} onClick={() => { void agents.refetch(); }}>Tekrar dene</button></div>}
+      {result.isPending ? <Loading/> : result.error ? <ErrorState error={result.error}/> : <>
+        {result.data.items.length ? <TicketTable items={result.data.items}/> : <Empty text={showAssignment && assignment ? 'Seçilen atama ve diğer filtrelerle eşleşen talep bulunamadı.' : 'Eşleşen talep bulunamadı.'}/>}
+        <div className="pagination"><span>{result.data.total} kayıt · Sayfa {page} / {Math.max(1, Math.ceil(result.data.total / 10))}</span><div>
+          <button disabled={page === 1} onClick={() => setFilters(previous => ({ ...previous, page: previous.page - 1 }))}>Önceki</button>
+          <button disabled={page * 10 >= result.data.total} onClick={() => setFilters(previous => ({ ...previous, page: previous.page + 1 }))}>Sonraki</button>
+        </div></div>
+      </>}
+    </section>
+  </>;
 }
 function TicketFields({ categories, ticket }: { categories: Category[]; ticket?: Ticket }) { return <><label>Talep başlığı<input name="title" required minLength={5} maxLength={200} defaultValue={ticket?.title} placeholder="Sorunu kısaca açıklayın"/></label><div className="form-grid"><label>Kategori<select name="categoryId" required defaultValue={ticket?.categoryId ?? ''}><option value="" disabled>Kategori seçin</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Öncelik<select name="priority" defaultValue={ticket?.priority ?? 'Normal'}>{Object.entries(priorityLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label></div><label>Açıklama<textarea name="description" required minLength={10} maxLength={10000} rows={7} defaultValue={ticket?.description} placeholder="Ne oldu? Hangi adımları uyguladınız? Beklediğiniz sonuç nedir?"/></label></>; }
 export function CreateTicket() {
