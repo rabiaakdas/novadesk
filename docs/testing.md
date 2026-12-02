@@ -13,3 +13,5 @@ Frontend doğrulaması `npm run typecheck`, `npm run lint`, `npm run build` ile 
 GitHub Actions aynı backend/frontend kontrollerini, Docker config/build/start ve HTTP smoke akışını çalıştırır. Workflow'un yerel dosyasının bulunması uzaktaki çalışmanın başarılı olduğu anlamına gelmez; uzak CI ancak repository yayımlanıp çalışınca doğrulanır.
 
 9 DTO validation regresyon testi boş/kısa başlık, enum değerleri, yorum, e-posta ve parola girdilerini kapsar. Görsel doğrulama için [manuel arayüz kontrol listesi](manual-ui-checklist.md) kullanılır.
+
+ND-005 atama filtreleri `scripts/assignment-filters.mjs` üzerinden mevcut smoke akışında çalışır; ayrıca komut gerekmez. İki tenant için toplam 10 sentetik talep oluşturur ve bunları silmez. Kesin kayıt kimlikleri, sıralama, total/page/pageSize, birleşik filtreler, mine davranışı, Admin/SupportAgent/Customer yetkileri, hatalı parametreler ve çift yönlü tenant izolasyonu gerçek API/PostgreSQL üzerinde doğrulanır. Her çalıştırmanın benzersiz arama etiketi önceki test kayıtlarını ayırır.

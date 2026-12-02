@@ -35,9 +35,21 @@ public static class TicketEndpoints
     public static void MapTickets(this WebApplication app)
     {
         var g = app.MapGroup("/api/tickets").RequireAuthorization().WithTags("Tickets");
-        g.MapGet("/", async (AppDbContext db, CurrentUser current, HttpContext http, string? search, TicketStatus? status, TicketPriority? priority, Guid? categoryId, bool? mine, int page = 1, int pageSize = 20) => {
+        g.MapGet("/", async (AppDbContext db, CurrentUser current, HttpContext http, string? search, TicketStatus? status, TicketPriority? priority, Guid? categoryId, bool? mine, string? assignment, string? assignedToUserId, int page = 1, int pageSize = 20) => {
             if (page < 1 || page > 100000 || pageSize < 1 || pageSize > 100 || search?.Length > 200) throw new AppException(400, "Geçersiz arama veya sayfalama.");
+            var hasAssignment = http.Request.Query.ContainsKey("assignment");
+            var hasAssignee = http.Request.Query.ContainsKey("assignedToUserId");
+            var assigneeId = Guid.Empty;
+            if ((hasAssignment && (http.Request.Query["assignment"].Count != 1 || assignment is not ("unassigned" or "assignedToMe"))) ||
+                (hasAssignee && (http.Request.Query["assignedToUserId"].Count != 1 || !Guid.TryParse(assignedToUserId, out assigneeId) || assigneeId == Guid.Empty)) ||
+                (hasAssignment && hasAssignee))
+                throw new AppException(400, "Geçersiz veya çelişkili atama filtresi.");
+            if ((hasAssignment || hasAssignee) && !http.User.IsInRole(Roles.Admin) && !http.User.IsInRole(Roles.Agent))
+                throw new AppException(403, "Atama filtrelerini yalnızca destek personeli kullanabilir.");
             var q = Visible(db, current, http).AsNoTracking();
+            if (assignment == "unassigned") q = q.Where(t => t.AssignedToUserId == null);
+            if (assignment == "assignedToMe") q = q.Where(t => t.AssignedToUserId == current.UserId);
+            if (hasAssignee) q = q.Where(t => t.AssignedToUserId == assigneeId);
             if (mine == true) q = q.Where(t => t.CreatedByUserId == current.UserId);
             if (!string.IsNullOrWhiteSpace(search)) q = q.Where(t => t.Title.ToLower().Contains(search.ToLower()));
             if (status.HasValue) q = q.Where(t => t.Status == status);
