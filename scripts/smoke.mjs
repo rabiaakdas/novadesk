@@ -1,3 +1,4 @@
+import { checkAssignmentFilters } from './assignment-filters.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const env = fs.existsSync('.env') ? Object.fromEntries(fs.readFileSync('.env', 'utf8').split(/\r?\n/).filter(l => l && !l.startsWith('#')).map(l => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1)]; })) : process.env;
@@ -27,6 +28,7 @@ try {
   const catB = (await call('/api/categories', { session: customerB })).data;
   const agentsA = (await call('/api/agents', { session: adminA })).data;
   const agentsB = (await call('/api/agents', { session: adminB })).data;
+  await checkAssignmentFilters({ call, check, adminA, agentA, customerA, adminB, customerB, catA, catB });
   for (const session of [adminA, adminB, adminC]) {
     const r = await call('/api/tickets?pageSize=100', { session }); check('tenant seeded tickets', r.data.total >= 12, true);
     const users = await call('/api/users', { session }); check('tenant seeded users', users.data.length >= 5, true);
