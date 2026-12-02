@@ -25,7 +25,16 @@ function Layout({ session }: { session: Session }) {
   const tenant = useQuery({ queryKey: ['tenant'], queryFn: () => api<Tenant>('/tenant') });
   const [logoutError, setLogoutError] = useState<Error | null>(null);
   async function logout() { try { await api('/auth/logout', 'POST'); auth.set(null); queryClient.clear(); } catch (e) { setLogoutError(e as Error); } }
-  const items = [{ to: '/', label: 'Genel bakış', icon: LayoutDashboard }, { to: '/tickets', label: 'Tüm talepler', icon: Ticket }, { to: '/my-tickets', label: 'Taleplerim', icon: UserRound }];
+  const items = [
+    { to: '/', label: 'Genel bakış', icon: LayoutDashboard },
+
+  ...(session.user.role === 'Admin' ||
+      session.user.role === 'SupportAgent'
+    ? [{ to: '/tickets', label: 'Tüm talepler', icon: Ticket }]
+    : []),
+
+    { to: '/my-tickets', label: 'Taleplerim', icon: UserRound }
+ ];
   return <div className="app-shell"><aside className={menu ? 'sidebar visible' : 'sidebar'}><NavLink className="brand" to="/"><span className="brand-icon"><LifeBuoy/></span>NovaDesk</NavLink><div className="workspace"><span className="workspace-avatar">{tenant.data?.name.slice(0, 1) ?? 'N'}</span><div><strong>{tenant.data?.name ?? 'Çalışma alanı'}</strong><small>Kurumsal destek merkezi</small></div></div><span className="nav-title">ÇALIŞMA ALANI</span><nav>{items.map(({ to, label, icon: Icon }) => <NavLink end={to === '/'} key={to} to={to} onClick={() => setMenu(false)}><Icon size={19}/>{label}</NavLink>)}<NavLink to="/tickets/new" onClick={() => setMenu(false)}><Plus size={19}/>Talep oluştur</NavLink>{session.user.role === 'Admin' && <><span className="nav-title">YÖNETİM</span><NavLink to="/users"><Users size={19}/>Kullanıcılar</NavLink><NavLink to="/settings"><Settings size={19}/>Firma ayarları</NavLink></>}</nav><div className="sidebar-bottom"><div className="support-note"><LifeBuoy size={20}/><strong>Her talep bir adım ileri.</strong><small>Ekibinizle iletişimde kalın.</small></div><NavLink to="/profile" className="identity"><span className="avatar">{session.user.displayName.slice(0, 1)}</span><div><strong>{session.user.displayName}</strong><small>{roleLabels[session.user.role]}</small></div></NavLink><button className="logout" onClick={logout}><LogOut size={17}/>Güvenli çıkış</button>{logoutError && <ErrorState error={logoutError}/>}</div></aside><div className="main"><header className="topbar"><button className="menu-toggle" aria-label="Menüyü aç" onClick={() => setMenu(!menu)}><Menu/></button><span>Çalışma alanı <span className="breadcrumb">/ {location.pathname === '/' ? 'Genel bakış' : location.pathname.startsWith('/tickets') ? 'Destek talepleri' : location.pathname === '/users' ? 'Kullanıcı yönetimi' : location.pathname === '/settings' ? 'Firma ayarları' : location.pathname === '/profile' ? 'Profil' : 'Taleplerim'}</span></span><span className="topbar-right"><span className="workspace-label">{tenant.data?.slug.toUpperCase()}</span><span className="avatar small">{session.user.displayName.slice(0, 1)}</span></span></header><main className="content"><Outlet/></main><footer>NovaDesk <span>NovaSoft Teknoloji · v0.1</span></footer></div></div>;
 }
 function AdminGuard() { return auth.get()?.user.role === 'Admin' ? <Outlet/> : <Navigate to="/unauthorized" replace/>; }
