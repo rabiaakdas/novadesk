@@ -24,13 +24,17 @@ public static class TicketEndpoints
             throw new AppException(404, "Talep bulunamadı.");
         return ticket;
     }
-    private static void Version(Ticket ticket, Guid version)
+    private static void CheckVersion(Ticket ticket, Guid version)
     {
         if (ticket.Version != version) throw new AppException(409, "Talep değişti. Sayfayı yenileyin.");
+    }
+    private static void Version(Ticket ticket, Guid version)
+    {
+        CheckVersion(ticket, version);
         ticket.Version = Guid.NewGuid(); ticket.UpdatedAt = DateTimeOffset.UtcNow;
     }
-    private static void History(AppDbContext db, Ticket t, CurrentUser user, string action, string detail) =>
-        db.History.Add(new TicketHistory { TenantId = user.TenantId, TicketId = t.Id, ActorId = user.UserId, Action = action, Detail = detail });
+    private static void History(AppDbContext db, Ticket t, CurrentUser user, string action, string detail, string? field = null, string? oldValue = null, string? newValue = null) =>
+        db.History.Add(new TicketHistory { TenantId = user.TenantId, TicketId = t.Id, ActorId = user.UserId, Action = action, Detail = detail, Field = field, OldValue = oldValue, NewValue = newValue });
 
     public static void MapTickets(this WebApplication app)
     {
@@ -66,7 +70,7 @@ public static class TicketEndpoints
         g.MapGet("/{id:guid}", async (Guid id, AppDbContext db, HttpContext http, IAuthorizationService auth) => {
             var ticket = await Find(id, db, http, auth);
             var comments = await db.Comments.Where(c => c.TicketId == id).OrderBy(c => c.CreatedAt).Select(c => new { c.Id, c.Body, c.CreatedAt, author = db.Users.Where(u => u.Id == c.AuthorId).Select(u => u.DisplayName).First() }).ToListAsync();
-            var history = await db.History.Where(c => c.TicketId == id).OrderByDescending(c => c.CreatedAt).Select(c => new { c.Id, c.Action, c.Detail, c.CreatedAt, actor = db.Users.Where(u => u.Id == c.ActorId).Select(u => u.DisplayName).First() }).ToListAsync();
+            var history = await db.History.Where(c => c.TicketId == id).OrderByDescending(c => c.CreatedAt).Select(c => new { c.Id, c.Action, c.Detail, c.Field, c.OldValue, c.NewValue, c.CreatedAt, actor = db.Users.Where(u => u.Id == c.ActorId).Select(u => u.DisplayName).First() }).ToListAsync();
             var creator = await db.Users.Where(u => u.Id == ticket.CreatedByUserId).Select(u => u.DisplayName).SingleAsync();
             return Results.Ok(new { ticket, comments, history, creator });
         });
@@ -80,25 +84,46 @@ public static class TicketEndpoints
         g.MapPut("/{id:guid}", async (Guid id, EditTicketRequest dto, AppDbContext db, CurrentUser current, HttpContext http, IAuthorizationService auth) => {
             Input.Validate(dto); var t = await Find(id, db, http, auth);
             if (t.Status == TicketStatus.Closed || (http.User.IsInRole(Roles.Customer) && t.Status != TicketStatus.Open)) throw new AppException(400, "Talep bu durumda düzenlenemez.");
-            if (!await db.Categories.AnyAsync(c => c.Id == dto.CategoryId)) throw new AppException(400, "Geçerli bir kategori seçin.");
-            Version(t, dto.Version); t.Title = dto.Title.Trim(); t.Description = dto.Description.Trim(); t.CategoryId = dto.CategoryId; t.Priority = dto.Priority;
-            History(db, t, current, "Edited", "Talep bilgileri güncellendi."); await db.SaveChangesAsync(); return Results.Ok(t);
+            var category = await db.Categories.SingleOrDefaultAsync(c => c.Id == dto.CategoryId)
+                ?? throw new AppException(400, "Geçerli bir kategori seçin.");
+            var title = dto.Title.Trim(); var description = dto.Description.Trim();
+            Input.Validate(dto with { Title = title, Description = description });
+            CheckVersion(t, dto.Version);
+            var changes = new List<(string Field, string? OldValue, string? NewValue, string Detail)>();
+            if (t.Title.Trim() != title) changes.Add(("Title", t.Title.Trim(), title, "Talep başlığı güncellendi."));
+            if (t.Priority != dto.Priority) changes.Add(("Priority", t.Priority.ToString(), dto.Priority.ToString(), "Talep önceliği güncellendi."));
+            if (t.CategoryId != dto.CategoryId) {
+                var oldCategory = await db.Categories.Where(c => c.Id == t.CategoryId).Select(c => c.Name).SingleAsync();
+                changes.Add(("Category", oldCategory, category.Name, "Talep kategorisi güncellendi."));
+            }
+            if (t.Description.Trim() != description) changes.Add(("Description", null, null, "Talep açıklaması güncellendi."));
+            if (changes.Count == 0) return Results.Ok(t);
+            Version(t, dto.Version);
+            t.Title = title; t.Description = description; t.CategoryId = dto.CategoryId; t.Priority = dto.Priority;
+            foreach (var change in changes) History(db, t, current, "Edited", change.Detail, change.Field, change.OldValue, change.NewValue);
+            await db.SaveChangesAsync(); return Results.Ok(t);
         });
         g.MapPost("/{id:guid}/status", async (Guid id, StatusRequest dto, AppDbContext db, CurrentUser current, HttpContext http, IAuthorizationService auth) => {
             Input.Validate(dto); var t = await Find(id, db, http, auth); var previous = t.Status;
             Version(t, dto.Version); TicketWorkflow.Transition(t, dto.Status, http.User.IsInRole(Roles.Customer));
-            History(db, t, current, "StatusChanged", $"{previous} → {t.Status}"); await db.SaveChangesAsync(); return Results.Ok(t);
+            History(db, t, current, "StatusChanged", $"{previous} → {t.Status}", "Status", previous.ToString(), t.Status.ToString()); await db.SaveChangesAsync(); return Results.Ok(t);
         });
         g.MapPost("/{id:guid}/assignment", async (Guid id, AssignRequest dto, AppDbContext db, CurrentUser current, HttpContext http, IAuthorizationService auth) => {
             var t = await Find(id, db, http, auth);
             if (t.Status == TicketStatus.Closed) throw new AppException(400, "Kapalı taleplere atama yapılamaz.");
-            var name = "Atama kaldırıldı";
+            string? name = null;
             if (dto.UserId.HasValue) {
                 var eligible = await (from u in db.Users join ur in db.UserRoles on u.Id equals ur.UserId join r in db.Roles on ur.RoleId equals r.Id
                     where u.Id == dto.UserId && u.IsActive && (r.Name == Roles.Agent || r.Name == Roles.Admin) select u).SingleOrDefaultAsync();
                 if (eligible is null) throw new AppException(400, "Geçerli bir destek personeli seçin."); name = eligible.DisplayName;
             }
-            Version(t, dto.Version); t.AssignedToUserId = dto.UserId; History(db, t, current, "Assigned", name); await db.SaveChangesAsync(); return Results.Ok(t);
+            CheckVersion(t, dto.Version);
+            if (t.AssignedToUserId == dto.UserId) return Results.Ok(t);
+            var previousName = t.AssignedToUserId.HasValue
+                ? await db.Users.Where(u => u.Id == t.AssignedToUserId).Select(u => u.DisplayName).SingleAsync() : null;
+            Version(t, dto.Version); t.AssignedToUserId = dto.UserId;
+            History(db, t, current, "Assigned", name ?? "Atama kaldırıldı", "Assignment", previousName, name);
+            await db.SaveChangesAsync(); return Results.Ok(t);
         }).RequireAuthorization(p => p.RequireRole(Roles.Admin, Roles.Agent));
         g.MapPost("/{id:guid}/comments", async (Guid id, CommentRequest dto, AppDbContext db, CurrentUser current, HttpContext http, IAuthorizationService auth) => {
             Input.Validate(dto); var t = await Find(id, db, http, auth);

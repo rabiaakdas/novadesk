@@ -49,3 +49,27 @@ Proje dosyaları yalnızca NovaDesk klasöründe değiştirildi. CareerPilot AI 
 - `13d2ab8`: izole Compose, kurulum, CI ve API kabul akışı.
 
 Teslim dokümantasyonu sonraki anlamlı commit'lerde kaydedilir. Kesin son commit'ler `git log --oneline` ile; çalışma ağacı `git status --porcelain` ile kontrol edilir. Son teslim mesajı doğrulanan hash ve çalışma ağacı sonucunu içerir.
+
+## ND-006 backend doğrulaması — 3 Aralık 2026
+
+Bu bölüm yalnızca ND-006 yerel doğrulama turunu kapsar; yukarıdaki ilk teslim kayıtları tarihsel kayıtlardır.
+
+| Kontrol | Gerçek sonuç |
+|---|---|
+| Backend restore / Release build | Başarılı; build: 0 uyarı, 0 hata |
+| Backend xUnit | 52/52 başarılı; mevcut regresyon testleri dahil |
+| API smoke + HISTORY_DB_CHECKS=1 | 348/348 kontrol başarılı: 241 mevcut + 107 ND-006 |
+| EF Core pending model changes | Bekleyen model değişikliği yok |
+| Migration | 20261203101027_DetailedTicketHistory uygulandı |
+| Docker backend image build / startup | Başarılı; backend healthy |
+| Liveness / database readiness | API smoke içinde başarılı |
+
+Son tam API koşusu TestResults/smoke.json içinde 2026-12-03T10:18:19.069Z olarak kayıtlıdır. Sonuçlar yeni yerel çalıştırmaya aittir; uzak CI sonucu değildir. ND-006 için yeni xUnit testi eklenmedi; yeni kabul kontrolleri gerçek API/PostgreSQL üzerinde mevcut smoke akışına eklendi. Beklenen hata yanıtları negatif testlerin başarılı sonucudur.
+
+İki yönlü tenant izolasyonu, kaynak/rol kısıtları, değişmeyen ve normalize edilmiş girdiler, stale Version, audit alanı sahteciliği ve başarısız işlemlerde değişmezlik doğrulandı. Commit anında kontrollü PostgreSQL hatası ticket ve history yazımlarını birlikte geri aldı. Yarışan iki yazım bir 200 ve bir 409 üretti; yalnızca kazanan değişiklik geçmişe yazıldı. Pasif eski personelin adı ve eski kayıtların nullable alanlarla okunması doğrulandı. Geçici nd006_ trigger ve function sayıları test sonunda sıfırdır.
+
+Migration öncesinde backend durduruldu ve Git dışında .local/nd006/pre-migration.dump yedeği alındı (60.577 bayt); arşiv listesi okunabildi. Migration sonrası, yeni kabul testlerinden önce 14 uygulama tablosunun eski alanlarındaki satır sayıları ve veri özetleri birebir eşleşti. Tam yedekten geri yükleme provası yapılmadı. Yeni kolonlar nullable olup eski değerlere backfill uygulanmadı.
+
+Docker engine başlangıçta kapalıydı ve mevcut Docker Desktop başlatıldı. Bu başlangıçtan sonra yalnızca NovaDesk backend yeniden oluşturuldu; frontend ve PostgreSQL container kimlikleri/başlama zamanları korunuyor. Üç NovaDesk servisi de healthy. Başka projelerin container, network veya volume kaynaklarına yönelik işlem yapılmadı; volume silinmedi.
+
+Frontend dosyaları ve CI workflow'u değiştirilmedi; bu turda tarayıcı/manuel UI testi, frontend testleri ve uzak GitHub Actions çalıştırılmadı. Mevcut frontend'in kullandığı Detail biçimi API seviyesinde doğrulandı. Sentetik kabul testi kayıtları veritabanında kalır. Değişiklikler commit edilmedi; push, PR veya merge yapılmadı.

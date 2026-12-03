@@ -31,3 +31,22 @@ Aşağıdaki UI davranışları otomatik DOM veya tarayıcı testiyle doğrulanm
 - [ ] Masaüstü ve dar ekranda filtre yerleşimini, uzun personel adlarını, klavye ile seçim ve görünür focus durumlarını kontrol edin.
 
 Otomatik testler yalnızca rol/görünürlük politikasını, query parametrelerini, Query Key ayrımını, state güncellemesindeki sayfa sıfırlamayı ve TanStack Query prefix invalidation davranışını doğrular; React DOM görünürlüğü ve olay bağlantıları manuel kabul kapsamındadır.
+
+## ND-006 — Ayrıntılı işlem geçmişi
+
+Aşağıdaki maddeler manuel kabul için hazırlanmıştır; otomatik helper testleri DOM, mobil yerleşim veya tarayıcı etkileşimi kanıtı değildir.
+
+- [ ] Başlığı değiştirin: Başlık değiştirildi altında Önceki değer ve Yeni değer ayrı gösterilsin.
+- [ ] Önceliği ve durumu değiştirin: mevcut Türkçe etiketler kullanılsın (Düşük/Normal/Yüksek/Acil ve Açık/İşlemde/Çözüldü/Kapalı).
+- [ ] Kategoriyi değiştirin: eski ve yeni kategori adı görünsün.
+- [ ] Personel atayın, değiştirin ve atamayı kaldırın: null uç Atanmamış, diğer uç gerçek görünen ad olsun. Pasif eski personelin backend tarafından gönderilen adı korunsun.
+- [ ] Açıklamayı değiştirin: yalnızca Açıklama güncellendi mesajı görünsün; eski/yeni açıklama içerikleri görünmesin.
+- [ ] Aynı istekte birden fazla alanı değiştirin: her biri ayrı history kaydı olsun. Her kayıtta kullanıcı ve tarih görünmeye devam etsin.
+- [ ] Migration öncesi kayıtları açın: mevcut Detail korunsun, eski StatusChanged metinleri Türkçeleşsin. Created ve Commented metinleri değişmesin.
+- [ ] Kontrollü response fixture ile bilinmeyen Action/Field/enum ve eksik değerleri deneyin: Detail fallback kullanılsın; eksik atama değeri Atanmamış olarak tahmin edilmesin. Detail da null/eksikse açıklayıcı fallback gösterilsin.
+- [ ] Uzun başlık/personel/kategori metinlerini masaüstünde ve 320–375 px genişlikte kontrol edin: yatay taşma olmasın; dar ekranda değerler alt alta gelsin.
+- [ ] Özel karakter ve HTML benzeri metinlerin düz metin olduğunu kontrol edin; HTML çalıştırılmasın.
+- [ ] Önceki/Yeni etiketleri renk olmadan da değişikliği açıklasın; klavye ve ekran okuyucu ile başlık/değer sırası anlaşılır olsun.
+- [ ] Kontrollü boş history response'unda Bu talep için henüz işlem geçmişi bulunmuyor mesajı görünsün. Mevcut kayıtları bu kontrol için silmeyin.
+
+Yeni nullable alanlar istemcide optional olarak modellenir. Geçerli Action/Field eşleşmeleri history.ts içinde işlenir; tüm kullanıcı metinleri JSX text node olarak gösterilir. Açıklama alanının değerleri gösterime aktarılmaz. Bilinmeyen değerlerde orijinal Detail ve ND-002 durum çevirisi korunur.

@@ -1,3 +1,4 @@
+import { checkDetailedHistory } from './detailed-history.mjs';
 import { checkAssignmentFilters } from './assignment-filters.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -29,6 +30,7 @@ try {
   const agentsA = (await call('/api/agents', { session: adminA })).data;
   const agentsB = (await call('/api/agents', { session: adminB })).data;
   await checkAssignmentFilters({ call, check, adminA, agentA, customerA, adminB, customerB, catA, catB });
+  await checkDetailedHistory({ call, check, adminA, agentA, customerA, customerA2, adminB, customerB, catA, catB, password });
   for (const session of [adminA, adminB, adminC]) {
     const r = await call('/api/tickets?pageSize=100', { session }); check('tenant seeded tickets', r.data.total >= 12, true);
     const users = await call('/api/users', { session }); check('tenant seeded users', users.data.length >= 5, true);

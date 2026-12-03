@@ -15,3 +15,27 @@ GitHub Actions aynı backend/frontend kontrollerini, Docker config/build/start v
 9 DTO validation regresyon testi boş/kısa başlık, enum değerleri, yorum, e-posta ve parola girdilerini kapsar. Görsel doğrulama için [manuel arayüz kontrol listesi](manual-ui-checklist.md) kullanılır.
 
 ND-005 atama filtreleri `scripts/assignment-filters.mjs` üzerinden mevcut smoke akışında çalışır; ayrıca komut gerekmez. İki tenant için toplam 10 sentetik talep oluşturur ve bunları silmez. Kesin kayıt kimlikleri, sıralama, total/page/pageSize, birleşik filtreler, mine davranışı, Admin/SupportAgent/Customer yetkileri, hatalı parametreler ve çift yönlü tenant izolasyonu gerçek API/PostgreSQL üzerinde doğrulanır. Her çalıştırmanın benzersiz arama etiketi önceki test kayıtlarını ayırır.
+
+## ND-006 ayrıntılı geçmiş kontrolleri
+
+`node scripts/smoke.mjs`, mevcut kontrollerin yanında `detailed-history.mjs` içindeki alan bazlı history senaryolarını çalıştırır. Tek/çok alan, trim normalizasyonu, no-op ve stale no-op, durum akışı, atama/değiştirme/kaldırma, açıklama içeriğinin audit'te tutulmaması, Created/Commented uyumu, client audit spoofing ve iki yönlü tenant ihlalleri kontrol edilir. Başarısız isteklerin öncesi/sonrası ticket ve history karşılaştırılır.
+
+İzole NovaDesk Development Compose ortamında ek PostgreSQL kontrolleri:
+
+```powershell
+$env:HISTORY_DB_CHECKS = '1'
+try { node scripts/smoke.mjs } finally { Remove-Item Env:HISTORY_DB_CHECKS }
+```
+
+`history-postgres.mjs` Docker Compose project adını novadesk olarak sınırlar; API'nin oluşturduğu yeni fixture'ın aynı veritabanında olduğunu denetler. Parolayı komuta yazmadan container içindeki psql kullanılır; yeni paket kurulmaz. Standart smoke çalıştırması bu DB kontrollerini SKIP mesajıyla ayırır; mevcut CI workflow'unda bu opt-in değişkeni etkin değildir.
+
+- ActorId/TenantId gerçek history satırlarından doğrulanır; CreatedAt API senaryolarında işlem zaman aralığıyla karşılaştırılır.
+- Yeni kolonları null olan eski Edited/Assigned/StatusChanged satırı API üzerinden okunur.
+- Yalnızca yeni fixture TicketId'sini hedefleyen, benzersiz adlı geçici constraint trigger commit'e ertelenmiş exception üretir. Ticket ve history INSERT/UPDATE komutları sonrası commit başarısızlığında önceki snapshot'ın aynen kaldığı doğrulanır.
+- Aynı fixture'a iki eşzamanlı API yazımı aynı Version ile gönderilir; test tetikleyicisi commit'i kısa süre geciktirir. Bir 200 ve bir 409, yalnızca kazanan talebe ait bir history kaydı beklenir.
+- Trigger ve function finally içinde kaldırılır. Kontrolsüz süreç kesilmesi durumunda yalnızca bu testin nd006_ adlandırmalı nesneleri incelenmelidir; başka DB nesneleri veya veriler temizlenmemelidir.
+- Yeni sentetik SupportAgent yalnızca test sırasında SQL ile pasif yapılarak tarihsel durum oluşturulur. Aynı pasif kişiye tekrar atama reddedilmeli; başka personele geçerken önceki ad korunmalıdır. finally kullanıcı aktifliğini geri getirir. Normal API'nin açık talepli personeli pasifleştirme yasağı değişmez.
+
+Bu testleri production veya başka projelere yönlendirmeyin. Standart ND-006 akışı iki sentetik talep; opt-in DB akışı ayrıca iki talep ve bir sentetik personel bırakır. Önceki smoke fixture'ları da birikmeye devam eder; reset veya volume silme yapılmaz.
+
+Migration öncesi backend yazmaları durdurularak pg_dump custom-format yedeği alınmalı, pg_restore --list ile arşiv okunabilirliği kontrol edilmelidir. Bu kontrol tam geri yükleme provası değildir. Bu teslimde yedek Git dışındaki .local/nd006 altında tutuldu. Migration öncesi/sonrası 14 uygulama tablosunun satır sayıları ve sıralı satır özetleri karşılaştırıldı; History karşılaştırmasında yalnızca yeni kolonlar, tablo listesindeyse migration metadata tablosu dışarıda bırakıldı. Model değişikliği kontrolü: `dotnet ef migrations has-pending-model-changes --project src/backend/NovaDesk.Api`.
