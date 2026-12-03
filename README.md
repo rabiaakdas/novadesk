@@ -45,7 +45,8 @@ Mevcut başlangıç sürümü şu özellikleri içerir:
 - Yorumlar, talep işlem geçmişi ve temel dashboard.
 - Arama, durum/öncelik filtreleri ve sayfalama; API'de kategori filtresi.
 - Admin ve SupportAgent için atama filtresi: tüm atamalar, atanmamış, bana atanan veya API üzerinden seçilen personelin talepleri. Mevcut filtrelerle birlikte çalışır; Taleplerim oluşturduğunuz talepler anlamını korur.
-- Türkçeleştirilmiş durum değişikliği geçmişi; tanınmayan geçmiş metinleri korunur.
+- Alan bazlı ayrıntılı işlem geçmişi: eski/yeni değerler, Türkçe durum/öncelik gösterimi ve eski kayıtlar için fallback. Açıklama içerikleri geçmişe kopyalanmaz.
+- Firma kapsamlı etiket yönetimi, Admin/SupportAgent için çoklu talep etiketi seçimi ve filtreleme; Customer için erişebildiği taleplerde salt okunur etiketler.
 - Rol bazlı navigasyon, profil, Unauthorized/Not Found ve loading/empty/error durumları.
 
 Talep yaşam döngüsü `Open → InProgress → Resolved → Closed` şeklindedir. `Resolved → InProgress` yeniden açma geçişidir. Çözüm için atanmış personel gerekir; kapalı talepler değiştirilemez. Firma oluşturma bu sürümde Development seed'i ile yapılır; self-service kayıt veya platform yöneticisi ekranı yoktur.
@@ -54,9 +55,9 @@ Talep yaşam döngüsü `Open → InProgress → Resolved → Closed` şeklinded
 
 | Rol | Mevcut yetkiler |
 |---|---|
-| Customer | Talep oluşturur; yalnızca kendi taleplerini görür. Kendi Open talebini düzenler, Closed olmayan talebine yorum ekler ve Resolved talebini yeniden açar. Personel atayamaz ve kullanıcı yönetemez. |
-| Support Agent (`SupportAgent`) | Kendi firmasındaki talepleri görür; kapalı olmayanları düzenler, aktif firma personeline atar, yorum ekler ve izin verilen durum geçişlerini uygular. |
-| Admin | Firma kapsamındaki talep yönetimine ek olarak kullanıcı oluşturur, rol/aktiflik bilgilerini ve firma ayarlarını yönetir. Başka firmaların verilerine erişemez. |
+| Customer | Talep oluşturur; yalnızca kendi taleplerini görür. Kendi Open talebini düzenler, Closed olmayan talebine yorum ekler ve Resolved talebini yeniden açar. Talep etiketlerini okuyabilir; katalog yönetemez veya etiket filtresi kullanamaz. Personel atayamaz ve kullanıcı yönetemez. |
+| Support Agent (`SupportAgent`) | Kendi firmasındaki talepleri görür; kapalı olmayanları düzenler, aktif firma personeline atar, yorum ekler ve izin verilen durum geçişlerini uygular. Etiket kataloğunu listeler, kapalı olmayan taleplerin etiketlerini ve etiket filtresini kullanır. |
+| Admin | Firma kapsamındaki talep yönetimine ek olarak kullanıcı oluşturur, rol/aktiflik bilgilerini ve firma ayarlarını yönetir. Firma etiketlerini oluşturur, düzenler ve kullanılmayanları siler. Başka firmaların verilerine erişemez. |
 
 Son aktif Admin kaldırılamaz. Kapalı olmayan atanmış talepleri bulunan personelin pasifleştirilmesi veya Customer yapılması öncesinde atamaları devredilmelidir. Ayrıntılar [domain belgesindedir](docs/domain-overview.md).
 
@@ -123,8 +124,8 @@ NovaDesk/
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── docs/
-│   ├── workdays/day-001.md, day-002.md
-│   ├── learning/day-001-glossary.md, day-002-glossary.md
+│   ├── workdays/day-001.md, day-002.md, day-003.md
+│   ├── learning/day-001-glossary.md, day-002-glossary.md, day-003-glossary.md
 │   └── mimari, domain, API, kurulum ve doğrulama belgeleri
 ├── src/
 │   ├── backend/NovaDesk.Api/
@@ -201,11 +202,23 @@ npm --prefix src/frontend run build
 node scripts/smoke.mjs
 ```
 
-EF aracı repository manifestinden restore edilir; global araç kurulumu gerekmez. Kabul scripti çalışan Development API'sine ND-005 için iki tenant'ta toplam 10 sentetik talep, mevcut smoke akışı için ayrıca bir talep ve sonradan pasifleştirilen bir kullanıcı ekler; veri silmez. Tekrarlanan çalıştırmalar yerel liste ve dashboard sayılarını artırabilir. Sonuçlar `TestResults/` altında Git dışında tutulur.
+EF aracı repository manifestinden restore edilir; global araç kurulumu gerekmez. Kabul scripti çalışan Development API'sinde ND-005/006/007 için sentetik talep, etiket, geçmiş ve kullanıcı kayıtları oluşturur. Silme senaryoları yalnızca testin oluşturduğu etiketleri hedefler; mevcut kullanıcı verileri veya volume'lar temizlenmez. Tekrarlanan çalıştırmalar yerel liste ve dashboard sayılarını artırabilir. Sonuçlar `TestResults/` altında Git dışında tutulur.
 
 **1 Aralık 2026 başlangıç tesliminde daha önce doğrulanan sonuçlar:** 52/52 backend testi, 76/76 API kabul kontrolü, 17/17 HTTP sunum kontrolü; frontend typecheck/lint/build başarılı ve üç Docker servisi healthy. Bunlar bu dokümantasyon güncellemesinde yeniden çalıştırılmış testler değildir. Tenant izolasyonu Atlas–Poyraz ve Customer sahipliği senaryolarıyla kontrol edilmiştir.
 
 **2 Aralık 2026 ND-005 teslimi:** Yerelde 52/52 backend testi, 241/241 API kontrolü (165 yeni + 76 mevcut) ve 63/63 frontend testi geçti. Kullanıcı 16/16 manuel kabul testi bildirdi; bu sonuç otomatik tarayıcı doğrulaması değildir. [PR CI](https://github.com/rabiaakdas/novadesk/actions/runs/46874685257) ve [merge sonrası CI](https://github.com/rabiaakdas/novadesk/actions/runs/46875204493) durumları GitHub kayıtlarından başarılı olarak doğrulandı. Bunlar gün sonu belgelemesi sırasında yeniden çalıştırılan testler değildir. Kanıt türleri ve sınırlar [ikinci gün raporunda](docs/workdays/day-002.md) ayrılmıştır. Ayrıntılar: [test yaklaşımı](docs/testing.md), [teslim kanıtı ve sınırları](docs/verification.md), [manuel kontrol listesi](docs/manual-ui-checklist.md).
+
+**3 Aralık 2026 gün sonu:** 61/61 backend, 484/484 API/PostgreSQL ve 208/208 frontend; toplam **753/753 otomatik test ve kontrol**. İkinci güne göre 397 yeni kontrol eklendi; tekrar koşular sayılmadı. ND-006 18/18, ND-007 28/28 ve QA-001 20/20 manuel kabul kullanıcı tarafından bildirildi. Typecheck/lint/build başarılı ve üç servis healthy olarak gün içinde doğrulandı; bu dokümantasyon turunda yeniden çalıştırılmadı. [PR #5](https://github.com/rabiaakdas/novadesk/pull/5) ve [PR #6](https://github.com/rabiaakdas/novadesk/pull/6) ile özellikler main dalına alındı; PR ve main CI başarıları GitHub kayıtlarından doğrulandı. Kanıt ayrımları, CI kapsam sınırı ve run bağlantıları [üçüncü gün raporundadır](docs/workdays/day-003.md).
+
+Tam yerel PostgreSQL kabul kapsamı için iki opt-in değişkeni birlikte gerekir; standart smoke komutu bu özel kontrollerin tamamını açmaz:
+
+```powershell
+$env:HISTORY_DB_CHECKS = '1'
+$env:TAG_DB_CHECKS = '1'
+try { node scripts/smoke.mjs } finally { Remove-Item Env:HISTORY_DB_CHECKS; Remove-Item Env:TAG_DB_CHECKS }
+```
+
+QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 kontrolü içermez; iki değişkenle 484 tamamlandı. Bu uygulama hatası değil, test yapılandırması eksikliğidir. Komut yalnızca izole NovaDesk Development ortamında kullanılmalıdır.
 
 ## Günlük gelişim takibi
 
@@ -213,8 +226,9 @@ EF aracı repository manifestinden restore edilir; global araç kurulumu gerekme
 |---|---|---|---|---|---|
 | 001 | 01.12.2026 | Şirket ve proje oryantasyonu | Tamamlandı | [Day 001 raporu](docs/workdays/day-001.md) | [Day 001 sözlüğü](docs/learning/day-001-glossary.md) |
 | 002 | 02.12.2026 | Teknik değerlendirme, hata analizi, CI ve atama filtreleme | Tamamlandı | [Day 002 raporu](docs/workdays/day-002.md) | [Day 002 sözlüğü](docs/learning/day-002-glossary.md) |
+| 003 | 03.12.2026 | Teknik pekiştirme, ayrıntılı geçmiş, etiketleme ve genel regresyon | Tamamlandı | [Day 003 raporu](docs/workdays/day-003.md) | [Day 003 sözlüğü](docs/learning/day-003-glossary.md) |
 
-Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçlar ve bağımsız kodlama performansı hakkında doğrulanmamış başarı iddiası yapılmaz. ND-001, ND-002, ND-004 ve ND-005 main'e merge edildi; ND-003 aynı commit üzerinde başarılı CI yeniden çalıştırmasıyla sonuçlandı. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
+Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçlar ve bağımsız kodlama performansı hakkında doğrulanmamış başarı iddiası yapılmaz. ND-001, ND-002, ND-004 ve ND-005 main'e merge edildi; ND-003 aynı commit üzerinde başarılı CI yeniden çalıştırmasıyla sonuçlandı. Üçüncü gün Daily Stand-up, EDU-001, ND-006, ND-007, QA-001, REV-001 ve EOD-003 tamamlandı; toplam 480 dakika tahmini simülasyon planıdır, ölçülmüş süre değildir. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
 
 ## Ürün backlog'u ve tamamlanan işler
 
@@ -225,6 +239,11 @@ Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçla
 | ND-003 | CI bağlantı zaman aşımı. | Yeniden çalıştırma başarılı; ayrı kod değişikliği yok. |
 | ND-004 | GitHub Actions bağımlılık güncellemesi. | Tamamlandı — [PR #3](https://github.com/rabiaakdas/novadesk/pull/3) |
 | ND-005 | Backend ve frontend gelişmiş atama filtreleri. | Tamamlandı — [PR #4](https://github.com/rabiaakdas/novadesk/pull/4) |
+| ND-006 | Ayrıntılı talep geçmişi, backend ve frontend. | Tamamlandı — [PR #5](https://github.com/rabiaakdas/novadesk/pull/5) |
+| ND-007 | Tenant kapsamlı etiketleme, yönetim ve filtreleme. | Tamamlandı — [PR #6](https://github.com/rabiaakdas/novadesk/pull/6) |
+| ND-008 | Frontend bağımlılık bakımı. | Açık — bu aşamada uygulanmadı. |
+
+Açık bakım ve doğrulama sınırları: frontend bileşen bağımlılıklarının azaltılması, etiket adı güncellemesindeki Last Write Wins davranışı, yapılmamış tam yedek geri yükleme provası ve doğrulanmamış ekran okuyucu testleri. Sentetik kayıtlar yerel veritabanında kalır; gerçek production deployment yapılmadı. Ayrıntılar [üçüncü gün raporunda](docs/workdays/day-003.md).
 
 ## Gelecek geliştirmeler
 
