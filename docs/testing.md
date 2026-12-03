@@ -39,3 +39,25 @@ try { node scripts/smoke.mjs } finally { Remove-Item Env:HISTORY_DB_CHECKS }
 Bu testleri production veya başka projelere yönlendirmeyin. Standart ND-006 akışı iki sentetik talep; opt-in DB akışı ayrıca iki talep ve bir sentetik personel bırakır. Önceki smoke fixture'ları da birikmeye devam eder; reset veya volume silme yapılmaz.
 
 Migration öncesi backend yazmaları durdurularak pg_dump custom-format yedeği alınmalı, pg_restore --list ile arşiv okunabilirliği kontrol edilmelidir. Bu kontrol tam geri yükleme provası değildir. Bu teslimde yedek Git dışındaki .local/nd006 altında tutuldu. Migration öncesi/sonrası 14 uygulama tablosunun satır sayıları ve sıralı satır özetleri karşılaştırıldı; History karşılaştırmasında yalnızca yeni kolonlar, tablo listesindeyse migration metadata tablosu dışarıda bırakıldı. Model değişikliği kontrolü: `dotnet ef migrations has-pending-model-changes --project src/backend/NovaDesk.Api`.
+
+## ND-007 etiket testleri
+
+TagTests: Tag ve TicketTag için Added/Modified/Deleted tenant yazma koruması; null, boş ve 20 üstü hedef küme DTO kontrolleri. Bunlar gerçek PostgreSQL kontrollerinin yerine geçmez.
+
+scripts/tagging.mjs mevcut smoke akışına dahildir. Admin CRUD, ad normalizasyonu/benzersizlik, 64 karakter sınırı, rol matrisi, tenant kapsamı, target set validation, 20 etiket sınırı, 8 KiB gövde sınırı, no-op, stale version, Closed kuralı, history snapshot'ları, etiket filtreleme ve birleşik filtre/pagination davranışı gerçek API üzerinde kontrol edilir.
+
+Kontrollü DB testleri dahil yerel çalıştırma:
+
+```powershell
+$env:TAG_DB_CHECKS = '1'
+$env:HISTORY_DB_CHECKS = '1'
+try { node scripts/smoke.mjs } finally { Remove-Item Env:TAG_DB_CHECKS; Remove-Item Env:HISTORY_DB_CHECKS }
+```
+
+scripts/tagging-postgres.mjs yalnızca novadesk Compose PostgreSQL servisini kullanır; API fixture'ının aynı DB'de olduğunu doğrular. Composite PK, iki yönlü composite FK, Restrict Delete ve audit kullanıcı/tenant değerleri doğrudan PostgreSQL üzerinde sınanır. Değişmeyen TicketTag satırının xmin değeri, ekleme/kaldırmada yeniden yazılmadığını kanıtlamak için karşılaştırılır.
+
+Benzersiz nd007_ isimli, yalnızca yeni sentetik kayıtlara koşullanan geçici trigger'lar kontrollü commit hatası ve eşzamanlılık penceresi oluşturur. Ticket/ilişki/history rollback; aynı version ile yarışan kümeler; duplicate oluşturma/düzenleme; bağlama ve silmenin iki lock sıralaması doğrulanır. Trigger/function finally ile kaldırılır; süreç zorla kesilirse bu test nesneleri ayrıca kontrol edilmelidir. Bu kontroller production üzerinde çalıştırılmamalıdır. Testler sentetik ticket, etiket, history kayıtları bırakır; önceki verileri veya volume'ları temizlemez. DELETE testleri yalnızca o koşunun oluşturduğu etiketlerde çalışır.
+
+CI smoke adımına TAG_DB_CHECKS=1 eklendi; aynı PostgreSQL kontrolleri CI işine dahildir. HISTORY_DB_CHECKS mevcut varsayılanını korur. Workflow değişikliği uzak CI'ın çalıştığı anlamına gelmez. Komutlarda opt-in değişkeni yoksa DB kontrollerinin atlandığı açıkça yazdırılır.
+
+Migration öncesi backend yazmaları durduruldu, pg_dump custom archive .local/nd007/pre-migration.dump içine alındı ve pg_restore --list ile okunabilirliği doğrulandı. Git dışındaki before/after özetleri yeni tablolar ve migration metadata haricindeki 14 mevcut tablonun tüm alanlarını karşılaştırır (ND-006 history alanları dahil). Bu kontrol tam geri yükleme provası değildir. Gerçek sayımlar ve tarih docs/verification.md içinde kaydedilir.

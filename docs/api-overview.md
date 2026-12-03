@@ -90,3 +90,47 @@ Geçerli fakat değişiklik içermeyen PUT veya assignment isteği 200 ile mevcu
 Ticket değişikliği ve history kayıtları tek SaveChangesAsync çağrısında EF Core'un transaction'ıyla kaydedilir. Başarısız isteklerde kısmi history kalmaz. History düzenleme/silme endpoint'i eklenmedi; açıklama metni, auth token veya parola audit alanlarına taşınmaz. Başlık gibi izin verilen metinlere kullanıcı tarafından hassas bilgi yazılmamalıdır.
 
 Migration: `20261203101027_DetailedTicketHistory`. History tablosuna nullable varchar(32) Field ve nullable varchar(200) OldValue/NewValue ekler; 200 başlık sınırını, 120 personel adı ve 100 kategori adı sınırını karşılar. Mevcut tenant filtresi, composite foreign key'ler ve index'ler korunur. Up yalnızca kolon ekler; Down bu üç kolonu ve sonradan oluşan ayrıntılı değerleri kaldıracağından veri korunması gereken ortamda gelişigüzel uygulanmamalıdır.
+
+## Ticket Tagging (ND-007)
+
+| Endpoint | Yetki | Başarı |
+|---|---|---|
+| GET /api/tags | Admin, SupportAgent | 200: [{id,name}] |
+| POST /api/tags | Admin | 201: {id,name} |
+| PUT /api/tags/{id} | Admin | 200: {id,name} |
+| DELETE /api/tags/{id} | Admin | 204 |
+| PUT /api/tickets/{id}/tags | Admin, SupportAgent + TicketAccess | 200: mevcut ticket modeli (güncel version dahil) |
+
+Etiket oluşturma/düzenleme request'i:
+
+```json
+{"name":"  Ödeme  "}
+```
+
+Ad trim edilir, Name görünüm için korunur ve NormalizedName ToUpperInvariant ile üretilir. Ham ad en fazla 64 karakter, trim sonrası boş olmayan ve kontrol karakteri içermeyen bir metin olmalıdır. Aynı tenant'taki normalize ad benzersizdir. NormalizedName, TenantId, ActorId veya CreatedAt istemciden alınmaz. Yönetim response'u yalnızca id ve name içerir.
+
+Talep etiket kümesini değiştirme:
+
+```json
+{"tagIds":["00000000-0000-0000-0000-000000000001"],"version":"00000000-0000-0000-0000-000000000002"}
+```
+
+Kimlikler örnektir; gerçek etiket ve ticket version kullanılmalıdır. tagIds zorunludur; null/eksik liste reddedilir. Boş dizi tüm etiketleri kaldırır. En fazla 20 benzersiz, Guid.Empty olmayan GUID kabul edilir. Bozuk GUID veya duplicate ID 400'dür. Endpoint gövde sınırı 8192 bayttır; aşım 413'tür. Content-Length kontrolüne ek olarak Kestrel request body sınırı uygulanır. version eksikse Guid.Empty olur ve güncel sürümle eşleşmediği için 409 alınır; yanlış JSON GUID biçimi 400'dür.
+
+Geçerli no-op isteği version/updatedAt/history değiştirmez; yetki, kapalı talep, version ve etiket uygunluğu yine kontrol edilir. Yalnızca set difference ile eklenen/kaldırılan ilişkiler yazılır. Ticket version değişimi, ilişkiler ve history tek SaveChangesAsync transaction'ındadır.
+
+Her ekleme TagAdded / Field=Tag / OldValue=null / NewValue=etiket adı; her kaldırma TagRemoved / Field=Tag / OldValue=etiket adı / NewValue=null üretir. Detail sırasıyla “Etiket eklendi: {ad}” ve “Etiket kaldırıldı: {ad}” biçimindedir. Adlar işlem sırasında okunan değerlerin snapshot'ıdır. Mevcut frontend bilinmeyen action/field için Detail fallback kullanabilir.
+
+Listeye additive alan: her items elemanında tags: [{id,name}]. Detaya additive alan: response'un kökünde tags: [{id,name}], ticket/comments/history/creator aynen korunur. Boş ilişkide [] döner. NormalizedName, ardından Id ile sıralanır. Liste projection'ı ilişkileri SQL sorgusunda getirir; her talep için ayrı sorgu çalıştırılmaz.
+
+```json
+{"ticket":{"id":"00000000-0000-0000-0000-000000000003"},"comments":[],"history":[],"creator":"Demo Kullanıcı","tags":[{"id":"00000000-0000-0000-0000-000000000001","name":"Ödeme"}]}
+```
+
+Örnek yalnızca tags konumunu göstermek için ticket alanlarını kısaltır.
+
+Filtre: GET /api/tickets?tagId={GUID}. Admin/SupportAgent içindir; geçerli filtreyle Customer 403 alır. Boş, tekrarlanan, bozuk veya Guid.Empty parametre 400'dür. Var olmayan veya yabancı tenant GUID'si 200 ve boş liste/total=0 döndürür. Filtre CountAsync/pagination öncesinde uygulanır; search, status, priority, categoryId, mine, assignment ve assignedToUserId ile kesişir. Parametre yoksa önceki davranış korunur.
+
+Hatalar: 400 geçersiz ad/küme, bulunmayan veya yabancı etiket seçimi, Closed kuralı; 401 oturumsuz; 403 rol; 404 bulunmayan/yabancı yönetim etiketi veya erişilemeyen ticket; 409 duplicate normalize ad, kullanımdaki etiketi silme, stale version veya eşzamanlı değişiklik; 413 gövde boyutu. Geçersiz filtre doğrulaması rol kontrolünden önce yapılır. ProblemDetails standardı korunur. Yalnızca UX_Tags_Tenant_Name, PK_TicketTags ve FK_TicketTags_Tag için ilgili PostgreSQL hata kodları 409'a çevrilir; ilgisiz DB hataları 500 olarak loglanır.
+
+Migration: 20261203110039_TicketTagging. Up yalnızca iki tablo, anahtarlar ve index'leri ekler; mevcut kayıtları değiştirmez. Down etiket tablolarını siler ve sonradan oluşan etiket verisini kaybettirir; teslim doğrulamasında Down uygulanmadı.

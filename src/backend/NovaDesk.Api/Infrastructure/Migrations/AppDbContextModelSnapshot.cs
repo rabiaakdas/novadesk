@@ -326,6 +326,37 @@ namespace NovaDesk.Api.Infrastructure.Migrations
                     b.ToTable("TenantSettings");
                 });
 
+            modelBuilder.Entity("NovaDesk.Api.Modules.Tickets.Tag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Tags_Tenant_Name");
+
+                    b.ToTable("Tags");
+                });
+
             modelBuilder.Entity("NovaDesk.Api.Modules.Tickets.Ticket", b =>
                 {
                     b.Property<Guid>("Id")
@@ -492,6 +523,24 @@ namespace NovaDesk.Api.Infrastructure.Migrations
                     b.ToTable("History");
                 });
 
+            modelBuilder.Entity("NovaDesk.Api.Modules.Tickets.TicketTag", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "TicketId", "TagId");
+
+                    b.HasIndex("TenantId", "TagId", "TicketId");
+
+                    b.ToTable("TicketTags");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -571,6 +620,15 @@ namespace NovaDesk.Api.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NovaDesk.Api.Modules.Tickets.Tag", b =>
+                {
+                    b.HasOne("NovaDesk.Api.Modules.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("NovaDesk.Api.Modules.Tickets.Ticket", b =>
                 {
                     b.HasOne("NovaDesk.Api.Modules.Identity.ApplicationUser", null)
@@ -635,6 +693,25 @@ namespace NovaDesk.Api.Infrastructure.Migrations
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NovaDesk.Api.Modules.Tickets.TicketTag", b =>
+                {
+                    b.HasOne("NovaDesk.Api.Modules.Tickets.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TagId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_TicketTags_Tag");
+
+                    b.HasOne("NovaDesk.Api.Modules.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TicketId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_TicketTags_Ticket");
                 });
 #pragma warning restore 612, 618
         }

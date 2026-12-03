@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace NovaDesk.Api.Infrastructure;
 
@@ -17,6 +18,10 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
         var (status, detail) = exception switch {
             AppException e => (e.Status, e.Message),
             DbUpdateConcurrencyException => (409, "Kayıt başka bir işlemde değişti. Sayfayı yenileyip tekrar deneyin."),
+            DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "UX_Tags_Tenant_Name" } } => (409, "Bu isimde bir etiket zaten mevcut."),
+            DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_TicketTags" } } => (409, "Talep etiketleri başka bir işlemde değişti."),
+            DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "FK_TicketTags_Tag" } } => (409, "Etiket kullanımı değişti. Sayfayı yenileyip tekrar deneyin."),
+            BadHttpRequestException { StatusCode: 413 } => (413, "İstek boyutu sınırı aşıldı."),
             BadHttpRequestException => (400, "İstek biçimi geçersiz."),
             _ => (500, "İşlem tamamlanamadı. Lütfen tekrar deneyin.")
         };

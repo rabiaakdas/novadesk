@@ -12,7 +12,7 @@ public record StatusRequest([property: EnumDataType(typeof(TicketStatus))] Ticke
 public record AssignRequest(Guid? UserId, Guid Version);
 public record CommentRequest([property: Required, StringLength(4000, MinimumLength = 1)] string Body);
 
-public static class TicketEndpoints
+public static partial class TicketEndpoints
 {
     private static IQueryable<Ticket> Visible(AppDbContext db, CurrentUser current, HttpContext http) =>
         http.User.IsInRole(Roles.Customer) ? db.Tickets.Where(t => t.CreatedByUserId == current.UserId) : db.Tickets;
@@ -39,7 +39,7 @@ public static class TicketEndpoints
     public static void MapTickets(this WebApplication app)
     {
         var g = app.MapGroup("/api/tickets").RequireAuthorization().WithTags("Tickets");
-        g.MapGet("/", async (AppDbContext db, CurrentUser current, HttpContext http, string? search, TicketStatus? status, TicketPriority? priority, Guid? categoryId, bool? mine, string? assignment, string? assignedToUserId, int page = 1, int pageSize = 20) => {
+        g.MapGet("/", async (AppDbContext db, CurrentUser current, HttpContext http, string? search, TicketStatus? status, TicketPriority? priority, Guid? categoryId, bool? mine, string? assignment, string? assignedToUserId, string? tagId, int page = 1, int pageSize = 20) => {
             if (page < 1 || page > 100000 || pageSize < 1 || pageSize > 100 || search?.Length > 200) throw new AppException(400, "Geçersiz arama veya sayfalama.");
             var hasAssignment = http.Request.Query.ContainsKey("assignment");
             var hasAssignee = http.Request.Query.ContainsKey("assignedToUserId");
@@ -50,7 +50,14 @@ public static class TicketEndpoints
                 throw new AppException(400, "Geçersiz veya çelişkili atama filtresi.");
             if ((hasAssignment || hasAssignee) && !http.User.IsInRole(Roles.Admin) && !http.User.IsInRole(Roles.Agent))
                 throw new AppException(403, "Atama filtrelerini yalnızca destek personeli kullanabilir.");
+            var hasTag = http.Request.Query.ContainsKey("tagId");
+            var filterTagId = Guid.Empty;
+            if (hasTag && (http.Request.Query["tagId"].Count != 1 || !Guid.TryParse(tagId, out filterTagId) || filterTagId == Guid.Empty))
+                throw new AppException(400, "Geçersiz etiket filtresi.");
+            if (hasTag && !http.User.IsInRole(Roles.Admin) && !http.User.IsInRole(Roles.Agent))
+                throw new AppException(403, "Etiket filtresini yalnızca destek personeli kullanabilir.");
             var q = Visible(db, current, http).AsNoTracking();
+            if (hasTag) q = q.Where(t => db.TicketTags.Any(link => link.TicketId == t.Id && link.TagId == filterTagId));
             if (assignment == "unassigned") q = q.Where(t => t.AssignedToUserId == null);
             if (assignment == "assignedToMe") q = q.Where(t => t.AssignedToUserId == current.UserId);
             if (hasAssignee) q = q.Where(t => t.AssignedToUserId == assigneeId);
@@ -62,6 +69,7 @@ public static class TicketEndpoints
             var total = await q.CountAsync();
             var items = await q.OrderByDescending(t => t.UpdatedAt).ThenBy(t => t.Id).Skip((page - 1) * pageSize).Take(pageSize)
                 .Select(t => new { t.Id, t.Title, t.Status, t.Priority, t.CreatedAt, t.UpdatedAt, t.CreatedByUserId, t.AssignedToUserId,
+                    tags = (from link in db.TicketTags join tag in db.Tags on link.TagId equals tag.Id where link.TicketId == t.Id orderby tag.NormalizedName, tag.Id select new { tag.Id, tag.Name }).ToList(),
                     category = db.Categories.Where(c => c.Id == t.CategoryId).Select(c => c.Name).First(),
                     creator = db.Users.Where(u => u.Id == t.CreatedByUserId).Select(u => u.DisplayName).First(),
                     assignee = db.Users.Where(u => u.Id == t.AssignedToUserId).Select(u => u.DisplayName).FirstOrDefault() }).ToListAsync();
@@ -72,7 +80,8 @@ public static class TicketEndpoints
             var comments = await db.Comments.Where(c => c.TicketId == id).OrderBy(c => c.CreatedAt).Select(c => new { c.Id, c.Body, c.CreatedAt, author = db.Users.Where(u => u.Id == c.AuthorId).Select(u => u.DisplayName).First() }).ToListAsync();
             var history = await db.History.Where(c => c.TicketId == id).OrderByDescending(c => c.CreatedAt).Select(c => new { c.Id, c.Action, c.Detail, c.Field, c.OldValue, c.NewValue, c.CreatedAt, actor = db.Users.Where(u => u.Id == c.ActorId).Select(u => u.DisplayName).First() }).ToListAsync();
             var creator = await db.Users.Where(u => u.Id == ticket.CreatedByUserId).Select(u => u.DisplayName).SingleAsync();
-            return Results.Ok(new { ticket, comments, history, creator });
+            var tags = await (from link in db.TicketTags join tag in db.Tags on link.TagId equals tag.Id where link.TicketId == id orderby tag.NormalizedName, tag.Id select new { tag.Id, tag.Name }).ToListAsync();
+            return Results.Ok(new { ticket, comments, history, creator, tags });
         });
         g.MapPost("/", async (CreateTicketRequest dto, AppDbContext db, CurrentUser current) => {
             Input.Validate(dto);

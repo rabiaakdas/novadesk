@@ -74,3 +74,19 @@ public static class TicketWorkflow
         ticket.ClosedAt = target == TicketStatus.Closed ? DateTimeOffset.UtcNow : null;
     }
 }
+
+public sealed class Tag : ITenantEntity
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TenantId { get; set; }
+    public string Name { get; set; } = "";
+    public string NormalizedName { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public sealed class TicketTag : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid TicketId { get; set; }
+    public Guid TagId { get; set; }
+}
