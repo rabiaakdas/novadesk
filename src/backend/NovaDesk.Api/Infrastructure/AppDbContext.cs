@@ -60,6 +60,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
         });
         b.Entity<TicketHistory>(e => {
             e.HasQueryFilter(x => x.TenantId == TenantId); e.Property(x => x.Action).HasMaxLength(50); e.Property(x => x.Detail).HasMaxLength(1000);
+            e.Property(x => x.Field).HasMaxLength(32);
+            e.Property(x => x.OldValue).HasMaxLength(200); e.Property(x => x.NewValue).HasMaxLength(200);
             e.HasIndex(x => new { x.TenantId, x.TicketId, x.CreatedAt });
             e.HasOne<Ticket>().WithMany().HasForeignKey(x => new { x.TenantId, x.TicketId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => new { x.TenantId, x.ActorId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);

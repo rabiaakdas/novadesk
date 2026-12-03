@@ -48,6 +48,9 @@ public sealed class TicketHistory : ITenantEntity
     public Guid ActorId { get; set; }
     public string Action { get; set; } = "";
     public string Detail { get; set; } = "";
+    public string? Field { get; set; }
+    public string? OldValue { get; set; }
+    public string? NewValue { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
