@@ -1,6 +1,7 @@
-import type { Role } from './api.ts';
+import { canUseTags } from './tags.ts';
+import type { Role, Tag } from './api.ts';
 
-export type TicketFilters = { search: string; status: string; priority: string; assignment: string; page: number };
+export type TicketFilters = { search: string; status: string; priority: string; assignment: string; tagId?: string; page: number };
 
 export function canFilterAssignment(role: Role | undefined): boolean {
   return role === 'Admin' || role === 'SupportAgent';
@@ -17,9 +18,15 @@ export function ticketListQuery(filters: TicketFilters, mine: boolean, role: Rol
   if (search) params.set('search', search);
   if (status) params.set('status', status);
   if (priority) params.set('priority', priority);
+  if (canUseTags(role) && filters.tagId) params.set('tagId', filters.tagId);
   if (assignment === 'unassigned' || assignment === 'assignedToMe') params.set('assignment', assignment);
   else if (assignment) params.set('assignedToUserId', assignment);
 
   const query = params.toString();
   return { path: `/tickets?${query}`, queryKey: ['tickets', 'list', query] };
+}
+
+export function reconcileTagFilter(filters: TicketFilters, tags: Tag[] | undefined): TicketFilters {
+  return tags && filters.tagId && !tags.some(tag => tag.id === filters.tagId)
+    ? updateTicketFilters(filters, { tagId: '' }) : filters;
 }

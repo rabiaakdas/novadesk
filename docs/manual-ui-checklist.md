@@ -50,3 +50,25 @@ Aşağıdaki maddeler manuel kabul için hazırlanmıştır; otomatik helper tes
 - [ ] Kontrollü boş history response'unda Bu talep için henüz işlem geçmişi bulunmuyor mesajı görünsün. Mevcut kayıtları bu kontrol için silmeyin.
 
 Yeni nullable alanlar istemcide optional olarak modellenir. Geçerli Action/Field eşleşmeleri history.ts içinde işlenir; tüm kullanıcı metinleri JSX text node olarak gösterilir. Açıklama alanının değerleri gösterime aktarılmaz. Bilinmeyen değerlerde orijinal Detail ve ND-002 durum çevirisi korunur.
+
+## ND-007 — Ticket Tagging frontend kabulü
+
+Bu liste manuel kabul içindir; helper testleri React DOM, ağ paneli, focus veya responsive görünümün doğrulandığı anlamına gelmez.
+
+- [ ] Admin ile Etiketler menüsünü ve /tags ekranını açın. SupportAgent/Customer menüyü görmesin; doğrudan /tags erişimi mevcut Unauthorized ekranına yönlensin.
+- [ ] Admin yeni etiket oluştursun, adını düzenlesin ve kullanılmayan etiketi onay vererek silsin. Silme onayını iptal etmek istek göndermesin. Boş/yalnızca boşluk adı engellensin; 64 karakter sınırı uygulansın.
+- [ ] Duplicate ad ve kullanımda olan etiketi silme hataları Türkçe gösterilsin; başarısız silmede kayıt listede kalsın. Başarı bildirimi, loading, boş katalog, ağ hatası ve tekrar dene davranışlarını kontrol edin.
+- [ ] Liste ve detayda etiketler gösterilsin. Detay etiketleri response kökündeki tags alanından gelsin; etiketsiz talep Etiket yok göstersin.
+- [ ] Customer yalnızca erişebildiği talebin etiketlerini görsün. Düzenleme/filtre görünmesin; Network panelinde GET /api/tags veya tagId parametresi oluşmasın. Closed talepler Admin/SupportAgent için de salt okunur olsun.
+- [ ] Admin/SupportAgent talep etiketlerini düzenlerken mevcut seçimler işaretli olsun. Ekleyin, kaldırın, tamamını temizleyin ve iptal edin. İptal sunucuya yazmasın; sırası değişen aynı küme veya değişmeyen seçim Kaydet isteği üretmesin.
+- [ ] 20 etiket seçildiğinde yeni seçenekler devre dışı kalsın; mevcut seçimi kaldırmak mümkün olsun. Kaydetme sırasında çift tıklama/Enter tekrar istek üretmesin.
+- [ ] İki oturumla aynı talebi açın. Birinde değişiklik yapıp diğerinde eski etiket taslağını gönderin: 409 mesajı ve refetch görülsün, taslak otomatik tekrar gönderilmesin. Güncel seçimlerle yeniden başla ile güncel etiketler/sürüm alınsın; kullanıcı yeniden seçip kaydetsin. Refetch sırasında bu düğme devre dışı olsun.
+- [ ] Taslak açıkken başka mutation veya arka plan refetch version'ı değiştirirse eski taslağın gönderimi engellensin. Talep kapatılırsa etiket düzenleme kaybolsun.
+- [ ] Tüm talepler/Taleplerim ekranlarında etiket filtresini arama, durum, öncelik ve bütün atama seçenekleriyle birleştirin. Seçim değişince sayfa 1 olsun; temizleyince tagId query parametresi kalksın. mine anlamı değişmesin.
+- [ ] Seçili filtre etiketi başka oturumda silindikten sonra katalog yenilensin (ör. pencereye yeniden odaklanarak); artık bulunmayan filtre temizlensin ve sayfa 1'e dönsün. Katalog yükleme hatasında seçim sessizce kaybolmasın; tekrar dene/filtreyi temizle kullanılabilsin.
+- [ ] Etiket adını değiştirip liste, dashboard son talepler ve detay ekranlarını kontrol edin: güncel ad gelsin. Etiket kümesi kaydından sonra history, liste ve detay yenilensin. Logout/login ile önceki tenant kataloğu kalmasın.
+- [ ] TagAdded/TagRemoved geçmişleri Etiket eklendi./Etiket kaldırıldı. başlıklarıyla, uygun uçta Yok gösterilsin. Eski snapshot adı katalogdaki yeni adla değiştirilmesin. ND-002/ND-006 kayıtları bozulmasın.
+- [ ] Uzun ve HTML benzeri adlar düz metin olarak gösterilsin. Masaüstü ve 320–375 px mobil görünümde chip, seçim kutuları ve yönetim düğmeleri taşmasın.
+- [ ] Tab/Shift+Tab ve Space ile seçim, görünür focus, label'lar, form başlangıcındaki focus, onay diyaloğundan dönüş ve ekran okuyucu geri bildirimlerini kontrol edin.
+
+Uygulama notu: katalog Query Key'i ['tags']; yönetim mutations sonrası katalog, ['ticket'], ['tickets'] ve ['dashboard'] invalidation yapılır. Talep etiket güncellemesi aynı talep/detail ve liste prefix'lerini yeniler. Customer ve Closed detayda katalog sorgusu disabled'dır. 409 HTTP kodunu ayırt etmek için ApiError mevcut Error mesajını koruyarak status taşır. Kullanıcı taslağı başlangıç version'ına bağlıdır; refetch yeni version'ı taslağa sessizce aktarmaz. Başarısız silmelerde optimistic kaldırma uygulanmaz.
