@@ -140,3 +140,34 @@ for (const field of ['Title', 'Category', 'Assignment']) {
     assert.equal(entry.oldValue, text);
   });
 }
+
+for (const [action, title, oldValue, newValue, previous, next] of [
+  ['TagAdded', 'Etiket eklendi.', null, 'Ödeme', 'Yok', 'Ödeme'],
+  ['TagRemoved', 'Etiket kaldırıldı.', 'Eski etiket adı', null, 'Eski etiket adı', 'Yok'],
+]) {
+  test(`tag history ${action} uses stored snapshot`, () => {
+    assert.deepEqual(formatHistoryEntry({ action, field: 'Tag', oldValue, newValue }), { title, change: { previous, next } });
+  });
+}
+for (const action of ['TagAdded', 'TagRemoved']) {
+  for (const value of [undefined, '', ' ', 42, {}, [], null]) {
+    test(`${action} invalid label ${JSON.stringify(value)} falls back`, () => {
+      const values = action === 'TagAdded' ? { oldValue: null, newValue: value } : { oldValue: value, newValue: null };
+      assert.deepEqual(formatHistoryEntry({ action, field: 'Tag', ...values, detail: 'Orijinal' }), { title: 'Orijinal' });
+    });
+  }
+  for (const empty of [undefined, '', 'unexpected', 42]) {
+    test(`${action} non-null absent side ${JSON.stringify(empty)} falls back`, () => {
+      const values = action === 'TagAdded' ? { oldValue: empty, newValue: 'Etiket' } : { oldValue: 'Etiket', newValue: empty };
+      assert.deepEqual(formatHistoryEntry({ action, field: 'Tag', ...values, detail: 'Orijinal' }), { title: 'Orijinal' });
+    });
+  }
+  for (const field of [undefined, null, 'Unknown', 'Title']) test(`${action} invalid field ${field}`, () => {
+    assert.deepEqual(formatHistoryEntry({ action, field, oldValue: null, newValue: 'Etiket', detail: 'Orijinal' }), { title: 'Orijinal' });
+  });
+}
+test('unknown tag action retains detail', () => assert.deepEqual(formatHistoryEntry({ action: 'TagRenamed', field: 'Tag', oldValue: 'A', newValue: 'B', detail: 'Orijinal' }), { title: 'Orijinal' }));
+test('tag snapshot special characters remain plain strings', () => {
+  const name = '<img src=x onerror=alert(1)> & Ödeme';
+  assert.equal(formatHistoryEntry({ action: 'TagAdded', field: 'Tag', oldValue: null, newValue: name }).change?.next, name);
+});

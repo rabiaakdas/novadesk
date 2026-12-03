@@ -17,6 +17,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
     public DbSet<TicketCategory> Categories => Set<TicketCategory>();
     public DbSet<TicketComment> Comments => Set<TicketComment>();
     public DbSet<TicketHistory> History => Set<TicketHistory>();
+    public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<TicketTag> TicketTags => Set<TicketTag>();
     public DbSet<AuthSession> Sessions => Set<AuthSession>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -41,6 +43,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
             e.HasQueryFilter(x => x.TenantId == TenantId); e.HasAlternateKey(x => new { x.TenantId, x.Id });
             e.Property(x => x.Name).HasMaxLength(100); e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique();
             e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<Tag>(e => {
+            e.HasQueryFilter(x => x.TenantId == TenantId); e.HasAlternateKey(x => new { x.TenantId, x.Id });
+            e.Property(x => x.Name).HasMaxLength(64); e.Property(x => x.NormalizedName).HasMaxLength(64);
+            e.HasIndex(x => new { x.TenantId, x.NormalizedName }).IsUnique().HasDatabaseName("UX_Tags_Tenant_Name");
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<TicketTag>(e => {
+            e.HasKey(x => new { x.TenantId, x.TicketId, x.TagId }); e.HasQueryFilter(x => x.TenantId == TenantId);
+            e.HasIndex(x => new { x.TenantId, x.TagId, x.TicketId });
+            e.HasOne<Ticket>().WithMany().HasForeignKey(x => new { x.TenantId, x.TicketId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_TicketTags_Ticket");
+            e.HasOne<Tag>().WithMany().HasForeignKey(x => new { x.TenantId, x.TagId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_TicketTags_Tag");
         });
         b.Entity<Ticket>(e => {
             e.HasQueryFilter(x => x.TenantId == TenantId); e.HasAlternateKey(x => new { x.TenantId, x.Id });

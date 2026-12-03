@@ -6,9 +6,10 @@ export type Priority = 'Low' | 'Normal' | 'High' | 'Urgent';
 export const statusLabels: Record<Status, string> = { Open: 'Açık', InProgress: 'İşlemde', Resolved: 'Çözüldü', Closed: 'Kapalı' };
 export const priorityLabels: Record<Priority, string> = { Low: 'Düşük', Normal: 'Normal', High: 'Yüksek', Urgent: 'Acil' };
 export const roleLabels: Record<Role, string> = { Admin: 'Yönetici', SupportAgent: 'Destek uzmanı', Customer: 'Müşteri' };
-export type Ticket = { id: string; title: string; description: string; status: Status; priority: Priority; categoryId: string; createdByUserId: string; assignedToUserId: string | null; createdAt: string; updatedAt: string; version: string; category?: string; creator?: string; assignee?: string };
+export type Tag = { id: string; name: string };
+export type Ticket = { id: string; title: string; description: string; status: Status; priority: Priority; categoryId: string; createdByUserId: string; assignedToUserId: string | null; createdAt: string; updatedAt: string; version: string; category?: string; creator?: string; assignee?: string; tags?: Tag[] };
 export type TicketPage = { items: Ticket[]; total: number; page: number; pageSize: number };
-export type TicketDetail = { ticket: Ticket; creator: string; comments: { id: string; body: string; author: string; createdAt: string }[]; history: { id: string; action: string; detail: string; field?: string | null; oldValue?: string | null; newValue?: string | null; actor: string; createdAt: string }[] };
+export type TicketDetail = { tags: Tag[]; ticket: Ticket; creator: string; comments: { id: string; body: string; author: string; createdAt: string }[]; history: { id: string; action: string; detail: string; field?: string | null; oldValue?: string | null; newValue?: string | null; actor: string; createdAt: string }[] };
 export type Category = { id: string; name: string };
 export type Agent = { id: string; displayName: string };
 export type Tenant = { name: string; slug: string; supportEmail: string; welcomeMessage: string };
@@ -26,6 +27,10 @@ export async function refresh(): Promise<Session | null> {
   }).catch(() => { auth.set(null); return null; }).finally(() => { refreshPromise = null; });
   return refreshPromise;
 }
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) { super(message); this.name = 'ApiError'; this.status = status; }
+}
 export async function api<T>(path: string, method = 'GET', body?: unknown, retry = true): Promise<T> {
   const response = await fetch(`/api${path}`, { method, credentials: 'include', headers: {
     ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(session ? { Authorization: `Bearer ${session.accessToken}` } : {}),
@@ -33,7 +38,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, retry
   if (response.status === 401 && retry && !path.startsWith('/auth/')) {
     if (await refresh()) return api<T>(path, method, body, false);
   }
-  if (!response.ok) { const error = await response.json().catch(() => null); throw new Error(error?.title ?? (response.status === 403 ? 'Bu işlem için yetkiniz yok.' : response.status === 401 ? 'Oturum açmanız gerekiyor veya giriş bilgileri hatalı.' : 'İşlem tamamlanamadı. Lütfen tekrar deneyin.')); }
+  if (!response.ok) { const error = await response.json().catch(() => null); throw new ApiError(error?.title ?? (response.status === 403 ? 'Bu işlem için yetkiniz yok.' : response.status === 401 ? 'Oturum açmanız gerekiyor veya giriş bilgileri hatalı.' : 'İşlem tamamlanamadı. Lütfen tekrar deneyin.'), response.status); }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }

@@ -41,5 +41,11 @@ export function formatHistoryEntry(entry: HistoryInput): HistoryDisplay {
   if (action === 'Assigned' && field === 'Assignment' && (oldValue === null || isText(oldValue)) && (newValue === null || isText(newValue))) {
     return { title: 'Atama değiştirildi', change: { previous: oldValue ?? 'Atanmamış', next: newValue ?? 'Atanmamış' } };
   }
+  if (field === 'Tag' && action === 'TagAdded' && oldValue === null && isText(newValue)) {
+    return { title: 'Etiket eklendi.', change: { previous: 'Yok', next: newValue } };
+  }
+  if (field === 'Tag' && action === 'TagRemoved' && isText(oldValue) && newValue === null) {
+    return { title: 'Etiket kaldırıldı.', change: { previous: oldValue, next: 'Yok' } };
+  }
   return fallback;
 }

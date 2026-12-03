@@ -54,8 +54,16 @@ app.Use(async (http, next) => {
     if (http.Request.Path.StartsWithSegments("/api/auth") && http.Request.Method == "POST" && http.Request.Headers.TryGetValue("Origin", out var origin) && !origins.Contains(origin.ToString())) { http.Response.StatusCode = 403; return; }
     await next();
 });
+app.Use(async (http, next) => {
+    if (http.Request.Method == "PUT" && http.Request.Path.StartsWithSegments("/api/tickets") && http.Request.Path.Value!.TrimEnd('/').EndsWith("/tags", StringComparison.OrdinalIgnoreCase)) {
+        if (http.Request.ContentLength > 8192) throw new AppException(413, "İstek boyutu sınırı aşıldı.");
+        var size = http.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
+        if (size is { IsReadOnly: false }) size.MaxRequestBodySize = 8192;
+    }
+    await next();
+});
 app.UseCors(); app.UseRateLimiter(); app.UseAuthentication(); app.UseAuthorization();
-app.MapAuth(); app.MapUsers(); app.MapTickets(); app.MapTenancy();
+app.MapAuth(); app.MapUsers(); app.MapTickets(); app.MapTags(); app.MapTenancy();
 app.MapGet("/health/live", () => Results.Ok(new { status = "healthy" })).AllowAnonymous();
 app.MapGet("/health/ready", async (AppDbContext db) => await db.Database.CanConnectAsync() ? Results.Ok(new { status = "healthy" }) : Results.StatusCode(503)).AllowAnonymous();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();

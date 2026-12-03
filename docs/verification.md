@@ -73,3 +73,23 @@ Migration öncesinde backend durduruldu ve Git dışında .local/nd006/pre-migra
 Docker engine başlangıçta kapalıydı ve mevcut Docker Desktop başlatıldı. Bu başlangıçtan sonra yalnızca NovaDesk backend yeniden oluşturuldu; frontend ve PostgreSQL container kimlikleri/başlama zamanları korunuyor. Üç NovaDesk servisi de healthy. Başka projelerin container, network veya volume kaynaklarına yönelik işlem yapılmadı; volume silinmedi.
 
 Frontend dosyaları ve CI workflow'u değiştirilmedi; bu turda tarayıcı/manuel UI testi, frontend testleri ve uzak GitHub Actions çalıştırılmadı. Mevcut frontend'in kullandığı Detail biçimi API seviyesinde doğrulandı. Sentetik kabul testi kayıtları veritabanında kalır. Değişiklikler commit edilmedi; push, PR veya merge yapılmadı.
+
+## ND-007 backend doğrulaması — 3 Aralık 2026
+
+| Kontrol | Bu turdaki gerçek sonuç |
+|---|---|
+| Backend restore / Release build | Başarılı; 0 uyarı, 0 hata |
+| xUnit | 61/61 başarılı: 52 mevcut + 9 yeni |
+| API/PostgreSQL smoke, iki DB opt-in etkin | 484/484 başarılı: 348 mevcut + 136 ND-007 |
+| EF Core pending model changes | Yok |
+| Compose config / backend image build / startup | Başarılı |
+| Migration | 20261203110039_TicketTagging uygulandı |
+| API liveness / readiness | Smoke içinde başarılı |
+
+Son tam API rapor zamanı: 2026-12-03T11:08:27.706Z. Kanıtlar Git dışında TestResults/backend.trx, TestResults/smoke.json ve TestResults/nd007-smoke.log içindedir. Sayımlar kontrol sayısıdır; bir kabul kontrolü birden fazla assertion içerebilir. Beklenen 400/403/404/409/413/500 yanıtları negatif testlerin başarılı sonuçlarıdır.
+
+Gerçek PostgreSQL üzerinde composite PK/FK ve Restrict Delete, iki yönlü tenant izolasyonu, audit bağlamı, set difference sırasında korunmuş satırın xmin değeri, commit hatasında ticket/ilişki/history rollback, aynı version ile yarışan güncellemeler, duplicate ad oluşturma/düzenleme ve bağlama/silmenin iki lock sırası doğrulandı. Test bitiminde nd007_ ve nd006_ geçici trigger/function sayıları sıfırdır. 20 etiket kabulü ve 21 etiket reddi sınır testleri de başarılıdır.
+
+Migration öncesi backend durduruldu. .local/nd007/pre-migration.dump yedeği 71.074 bayt; pg_restore --list ile okunabilirlik doğrulandı. Migration sonrası yeni testler başlamadan, eski 14 uygulama tablosunun tüm alanlarındaki satır sayıları ve hash özetleri eşleşti (history ayrıntı alanları dahil). Tam restore provası ve migration Down çalıştırılmadı. Yeni iki tablo migration sırasında boş oluşturuldu; eski veriler silinmedi.
+
+Yalnızca backend container yeniden oluşturuldu. Frontend ve PostgreSQL kimlikleri ve başlangıç zamanları korunuyor; üç NovaDesk servisi healthy. Başka projelerin kaynaklarına yönelik işlem yapılmadı. Frontend dosyaları değişmedi. CI smoke adımına TAG_DB_CHECKS=1 eklendi; uzak GitHub Actions çalıştırılmadı. Tarayıcı testi ve frontend geliştirmesi bu kapsamda yapılmadı. Sentetik test kayıtları veritabanında bırakıldı. Commit/push/PR/merge yapılmadı.
