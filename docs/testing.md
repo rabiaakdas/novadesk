@@ -27,7 +27,7 @@ $env:HISTORY_DB_CHECKS = '1'
 try { node scripts/smoke.mjs } finally { Remove-Item Env:HISTORY_DB_CHECKS }
 ```
 
-`history-postgres.mjs` Docker Compose project adını novadesk olarak sınırlar; API'nin oluşturduğu yeni fixture'ın aynı veritabanında olduğunu denetler. Parolayı komuta yazmadan container içindeki psql kullanılır; yeni paket kurulmaz. Standart smoke çalıştırması bu DB kontrollerini SKIP mesajıyla ayırır; mevcut CI workflow'unda bu opt-in değişkeni etkin değildir.
+`history-postgres.mjs` Docker Compose project adını novadesk olarak sınırlar; API'nin oluşturduğu yeni fixture'ın aynı veritabanında olduğunu denetler. Parolayı komuta yazmadan container içindeki psql kullanılır; yeni paket kurulmaz. Standart smoke çalıştırması bu DB kontrollerini SKIP mesajıyla ayırır; ND-009 ile CI workflow'unda bu opt-in değişkeni de etkinleştirilmiştir.
 
 - ActorId/TenantId gerçek history satırlarından doğrulanır; CreatedAt API senaryolarında işlem zaman aralığıyla karşılaştırılır.
 - Yeni kolonları null olan eski Edited/Assigned/StatusChanged satırı API üzerinden okunur.
@@ -58,6 +58,17 @@ scripts/tagging-postgres.mjs yalnızca novadesk Compose PostgreSQL servisini kul
 
 Benzersiz nd007_ isimli, yalnızca yeni sentetik kayıtlara koşullanan geçici trigger'lar kontrollü commit hatası ve eşzamanlılık penceresi oluşturur. Ticket/ilişki/history rollback; aynı version ile yarışan kümeler; duplicate oluşturma/düzenleme; bağlama ve silmenin iki lock sıralaması doğrulanır. Trigger/function finally ile kaldırılır; süreç zorla kesilirse bu test nesneleri ayrıca kontrol edilmelidir. Bu kontroller production üzerinde çalıştırılmamalıdır. Testler sentetik ticket, etiket, history kayıtları bırakır; önceki verileri veya volume'ları temizlemez. DELETE testleri yalnızca o koşunun oluşturduğu etiketlerde çalışır.
 
-CI smoke adımına TAG_DB_CHECKS=1 eklendi; aynı PostgreSQL kontrolleri CI işine dahildir. HISTORY_DB_CHECKS mevcut varsayılanını korur. Workflow değişikliği uzak CI'ın çalıştığı anlamına gelmez. Komutlarda opt-in değişkeni yoksa DB kontrollerinin atlandığı açıkça yazdırılır.
+CI smoke adımına TAG_DB_CHECKS=1 eklendi; aynı PostgreSQL kontrolleri CI işine dahildir. ND-009 ile HISTORY_DB_CHECKS=1 de açıkça ayarlanmıştır. Workflow değişikliği uzak CI'ın çalıştığı anlamına gelmez. Komutlarda opt-in değişkeni yoksa DB kontrollerinin atlandığı açıkça yazdırılır.
 
 Migration öncesi backend yazmaları durduruldu, pg_dump custom archive .local/nd007/pre-migration.dump içine alındı ve pg_restore --list ile okunabilirliği doğrulandı. Git dışındaki before/after özetleri yeni tablolar ve migration metadata haricindeki 14 mevcut tablonun tüm alanlarını karşılaştırır (ND-006 history alanları dahil). Bu kontrol tam geri yükleme provası değildir. Gerçek sayımlar ve tarih docs/verification.md içinde kaydedilir.
+
+
+## ND-009 geçmiş filtreleme testleri
+
+`HistoryQueryTests` varsayılanları, gerçek Action/Field değerlerini, GUID doğrulamasını, zaman dilimi/UTC dönüşümünü, kesirli saniyeleri, tarih aralığını, boş/tekrarlanan/bilinmeyen parametreleri ve Skip sınırını sınar. Bunlar HTTP veya PostgreSQL testlerinin yerine geçmez.
+
+`scripts/history-filtering.mjs`, mevcut `scripts/smoke.mjs` akışından çağrılır. Her iki history endpoint'inde rol/resource yetkisi, Atlas–Poyraz çift yönlü izolasyon, 401/404/400, filtre birleşimleri, sayfalama, boş sonuç, eski detay sözleşmesi ve seçeneklerin talebe özgü olması API üzerinden kontrol edilir.
+
+HISTORY_DB_CHECKS=1 ile yalnızca yeni sentetik taleplere kontrollü geçmiş satırları eklenir: tüm Action/Field değerleri, nullable eski kayıt, mikro-saniyeli ve eşit zamanlı kayıtlar, pasif personel ve boş geçmiş. PostgreSQL'in beklenen Id sırası API sayfalarıyla karşılaştırılır. UTC/offset eşdeğerliği, dahil/hariç sınırlar, bütün filtrelerin kesişimi ve tam seçenekler sınanır. Okumalardan önce/sonra tüm History tablosunun fingerprint'i karşılaştırılarak geçmişin değişmediği doğrulanır. Bu kontrol eşzamanlı dış yazma yapılmayan yerel test ortamı içindir.
+
+CI'da HISTORY_DB_CHECKS=1 ve TAG_DB_CHECKS=1 birlikte ayarlanır. `CI` ortam değişkeni varken bu gruplardan biri kapalıysa smoke başarısız olur; sessizce atlamaz. Yerel çalıştırma için yukarıdaki iki değişkenli komut kullanılmalıdır. Testler yalnızca NovaDesk geliştirme veritabanına uygulanmalı; sentetik kayıtlar korunur ve production üzerinde çalıştırılmamalıdır. Yeni testler veri silmez, migration veya schema nesnesi eklemez. Önceki ND-006/ND-007 kontrollü hata testlerinin kendi geçici trigger temizliği devam eder.
