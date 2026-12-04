@@ -49,3 +49,8 @@ export function formatHistoryEntry(entry: HistoryInput): HistoryDisplay {
   }
   return fallback;
 }
+
+const historyActionLabels: Record<string, string> = { Created: 'Talep oluşturuldu', Edited: 'Talep düzenlendi', StatusChanged: 'Durum değiştirildi', Assigned: 'Atama değiştirildi', Commented: 'Yorum eklendi', TagAdded: 'Etiket eklendi', TagRemoved: 'Etiket kaldırıldı' };
+const historyFieldLabels: Record<string, string> = { Title: 'Başlık', Priority: 'Öncelik', Category: 'Kategori', Description: 'Açıklama', Status: 'Durum', Assignment: 'Atama', Tag: 'Etiket' };
+export const historyActionLabel = (value: string) => Object.hasOwn(historyActionLabels, value) ? historyActionLabels[value] : value;
+export const historyFieldLabel = (value: string) => Object.hasOwn(historyFieldLabels, value) ? historyFieldLabels[value] : value;

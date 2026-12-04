@@ -72,3 +72,13 @@ Migration öncesi backend yazmaları durduruldu, pg_dump custom archive .local/n
 HISTORY_DB_CHECKS=1 ile yalnızca yeni sentetik taleplere kontrollü geçmiş satırları eklenir: tüm Action/Field değerleri, nullable eski kayıt, mikro-saniyeli ve eşit zamanlı kayıtlar, pasif personel ve boş geçmiş. PostgreSQL'in beklenen Id sırası API sayfalarıyla karşılaştırılır. UTC/offset eşdeğerliği, dahil/hariç sınırlar, bütün filtrelerin kesişimi ve tam seçenekler sınanır. Okumalardan önce/sonra tüm History tablosunun fingerprint'i karşılaştırılarak geçmişin değişmediği doğrulanır. Bu kontrol eşzamanlı dış yazma yapılmayan yerel test ortamı içindir.
 
 CI'da HISTORY_DB_CHECKS=1 ve TAG_DB_CHECKS=1 birlikte ayarlanır. `CI` ortam değişkeni varken bu gruplardan biri kapalıysa smoke başarısız olur; sessizce atlamaz. Yerel çalıştırma için yukarıdaki iki değişkenli komut kullanılmalıdır. Testler yalnızca NovaDesk geliştirme veritabanına uygulanmalı; sentetik kayıtlar korunur ve production üzerinde çalıştırılmamalıdır. Yeni testler veri silmez, migration veya schema nesnesi eklemez. Önceki ND-006/ND-007 kontrollü hata testlerinin kendi geçici trigger temizliği devam eder.
+
+## ND-009 frontend testleri
+
+`npm --prefix src/frontend test` mevcut Node test runner ile historyFilters.test.ts dosyasını da çalıştırır. Yeni bağımlılık eklenmedi. CI mevcut npm test adımından bu dosyayı kapsar; workflow değişikliği gerekmez.
+
+Yeni testler taslak/uygulanan filtre ayrımını, uygulama ve temizlemede ilk sayfayı, tekil/birleşik URL parametrelerini, boş değerlerin atlanmasını, talep/filtre/sayfa/boyut Query Key ayrımını, takvim tarihlerini ve sayfalama sınırlarını kapsar. Ayrı Node süreçlerinde TZ ayarlanarak İstanbul, UTC, New York ve Berlin dönüşümleri ile 23/25 saatlik günler sınanır. Gerçek QueryClient prefix invalidation kontrolü vardır; mutation'ın tarayıcıda tetiklenmesi otomatik DOM testi değildir.
+
+Liste anahtarı `['ticket', ticketId, 'history', queryString]`, seçenek anahtarı `['ticket', ticketId, 'history-options']` olur. Mevcut detay mutation'larının `['ticket', id]` ve etiket işlemlerinin `['ticket']` invalidation çağrıları her iki yeni sorguyu kapsar. Talebe key verilmiş panel yeniden mount edilerek form/sayfa sıfırlanır; bunun gerçek navigasyon davranışı manuel listede yer alır.
+
+4 Aralık 2026 yerel frontend koşusu: mevcut 208 + yeni 61 = 269/269 başarılı; atlanan veya başarısız test yok. Tarih testleri gerçek tarayıcı date input veya cihaz saat dilimi değiştirme testi değildir. Manuel kabul senaryoları [kontrol listesinde](manual-ui-checklist.md#nd-009--işlem-geçmişi-filtreleme-manuel-henüz-uygulanmadı) bulunur; kullanıcı tarafından henüz uygulanmadı.

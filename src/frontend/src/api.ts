@@ -9,7 +9,7 @@ export const roleLabels: Record<Role, string> = { Admin: 'Yönetici', SupportAge
 export type Tag = { id: string; name: string };
 export type Ticket = { id: string; title: string; description: string; status: Status; priority: Priority; categoryId: string; createdByUserId: string; assignedToUserId: string | null; createdAt: string; updatedAt: string; version: string; category?: string; creator?: string; assignee?: string; tags?: Tag[] };
 export type TicketPage = { items: Ticket[]; total: number; page: number; pageSize: number };
-export type TicketDetail = { tags: Tag[]; ticket: Ticket; creator: string; comments: { id: string; body: string; author: string; createdAt: string }[]; history: { id: string; action: string; detail: string; field?: string | null; oldValue?: string | null; newValue?: string | null; actor: string; createdAt: string }[] };
+export type TicketDetail = { tags: Tag[]; ticket: Ticket; creator: string; comments: { id: string; body: string; author: string; createdAt: string }[]; history: HistoryEntry[] };
 export type Category = { id: string; name: string };
 export type Agent = { id: string; displayName: string };
 export type Tenant = { name: string; slug: string; supportEmail: string; welcomeMessage: string };
@@ -43,3 +43,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, retry
   return response.json() as Promise<T>;
 }
 export const date = (value: string) => new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+
+export type HistoryEntry = { id: string; action: string; detail: string; field?: string | null; oldValue?: string | null; newValue?: string | null; actor: string; createdAt: string };
+export type HistoryPage = { items: (HistoryEntry & { actorId: string })[]; totalCount: number; page: number; pageSize: number };
+export type HistoryFilterOptions = { actions: string[]; fields: string[]; actors: { id: string; displayName: string }[] };

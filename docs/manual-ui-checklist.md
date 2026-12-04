@@ -72,3 +72,26 @@ Bu liste manuel kabul içindir; helper testleri React DOM, ağ paneli, focus vey
 - [ ] Tab/Shift+Tab ve Space ile seçim, görünür focus, label'lar, form başlangıcındaki focus, onay diyaloğundan dönüş ve ekran okuyucu geri bildirimlerini kontrol edin.
 
 Uygulama notu: katalog Query Key'i ['tags']; yönetim mutations sonrası katalog, ['ticket'], ['tickets'] ve ['dashboard'] invalidation yapılır. Talep etiket güncellemesi aynı talep/detail ve liste prefix'lerini yeniler. Customer ve Closed detayda katalog sorgusu disabled'dır. 409 HTTP kodunu ayırt etmek için ApiError mevcut Error mesajını koruyarak status taşır. Kullanıcı taslağı başlangıç version'ına bağlıdır; refetch yeni version'ı taslağa sessizce aktarmaz. Başarısız silmelerde optimistic kaldırma uygulanmaz.
+
+## ND-009 — İşlem geçmişi filtreleme (manuel; henüz uygulanmadı)
+
+Bu liste geliştiricinin tarayıcıda çalıştırması içindir. Otomatik yardımcı fonksiyon testleri DOM, klavye, görsel yerleşim veya gerçek kullanıcı etkileşimini doğrulamaz.
+
+1. Customer ile kendi talebini, SupportAgent ve Admin ile erişilebilir bir talebi açın. İşlem geçmişi ve seçeneklerin ayrı endpoint'lerden geldiğini Network panelinde doğrulayın; `/users` üzerinden geçmiş filtresi seçenekleri alınmamalı.
+2. 20'den fazla kaydı olan talepte ilk sayfada en fazla 20 kayıt, backend totalCount ve sayfa bilgisi görünsün. Önceki ilk sayfada, Sonraki son sayfada devre dışı olsun. Sıra backend yanıtıyla aynı kalsın.
+3. İşlem türü, alan ve işlem sahibini ayrı ayrı seçin. Filtrele'ye basmadan sonuçlar veya mevcut sayfa değişmesin. Uygulayınca sayfa 1'e dönsün, API'ye orijinal Action/Field ve kullanıcı GUID'si gitsin.
+4. Birden fazla filtre ve tarih aralığını birlikte uygulayın. Sonuçlar AND koşuluna uygun olsun. Seçenek listeleri sayfadan veya filtrelenmiş sonuçlardan daralmasın.
+5. Filtreleri Temizle bütün form alanlarını boşaltsın, ilk sayfaya dönsün ve istekte boş filtre parametreleri bulunmasın.
+6. Başlangıç ve bitiş için aynı günü seçin: kabul edilsin. Yalnızca başlangıç ve yalnızca bitiş seçimini deneyin. Başlangıç bitişten sonraysa Türkçe hata görünsün; uygulanmış sonuçlar korunmalı.
+7. Cihaz saat dilimini dikkate alarak gönderilen from/to değerlerini inceleyin. Başlangıç yerel gün başı, bitiş sonraki yerel gün başı olsun. Ay/yıl geçişi ve destekleyen tarayıcı emülasyonunda yaz/kış saati günü kontrol edilsin.
+8. Pasif personelin geçmişi bulunan talepte görüntüleme adı seçeneklerde bulunsun; seçilince actorId ile filtrelensin. Seçeneklerde ilgisiz firma kullanıcıları görünmesin.
+9. Bir talepte filtreleyip ikinci talebe gidin. Form ve sayfa yeni talepte varsayılana dönsün; önceki talebin kayıtları görünmesin.
+10. Eski nullable ve StatusChanged kayıtları, Created/Commented, ayrıntılı Title/Priority/Category/Description/Status/Assignment ve TagAdded/TagRemoved kayıtlarını kontrol edin. Aktör, zaman, alan ve uygun eski/yeni değerler korunsun; açıklama metni geçmişe eklenmesin.
+11. Boş geçmişi olan talepte genel empty state, sonuç vermeyen filtrede filtreye özel empty state görünsün. Toplam sayfa sayısı sıfır gösterilmesin.
+12. Network throttling ile ilk yükleme ve arka planda yenileme durumlarını ayırt edin. Geçmiş endpoint'ini geçici engelleyin: hata ve Geçmişi tekrar yükle çalışsın. Seçenek endpoint'ini ayrı engelleyin: seçenek hatası ve ayrı yeniden deneme görünsün; geçmiş sonuçları okunabilsin.
+13. Talep düzenleme, durum geçişi, personel atama, yorum ve etiket ekleme/kaldırma işlemlerini ayrı ayrı yapın. Geçmiş listesi ve seçenekler yenilensin; mevcut detay/liste/dashboard davranışları korunsun. Aktif filtreye uymayan yeni kayıt görünmemesi beklenir.
+14. Açık sekmede veri değişimiyle mevcut sayfa sınır dışına çıktığında uyarı ve İlk sayfaya dön düğmesini kontrol edin. Bu senaryo için production verisini silmeyin; kontrollü test yanıtı kullanın.
+15. Customer başka müşterinin/yabancı firmanın talebine erişmeye çalıştığında mevcut erişim hatası korunsun. Oturum değiştirince önceki hesabın cache verileri görünmesin.
+16. Dar mobil genişlikte filtreler ve uzun kullanıcı/alan adları taşmasın. Klavye ile tüm alanlara, Filtrele/Temizle/yeniden deneme/sayfalama düğmelerine erişin; label, focus, hata ve loading bildirimlerini kontrol edin. Ekran okuyucu doğrulaması ayrıca gereklidir.
+
+Sınır: mevcut detay endpoint'i eski history dizisini göndermeye devam eder. Ekran bu diziyi filtreleme/sayfalama için kullanmaz; toplam transfer tamamen optimize edilmiş değildir. Count ile sayfa sorgusu aynı DB snapshot'ını paylaşmadığından eşzamanlı eklemelerde toplam veya sayfa içeriği değişebilir.

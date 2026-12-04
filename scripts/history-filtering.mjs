@@ -92,4 +92,3 @@ export async function checkHistoryFiltering({ call, check, adminA, agentA, custo
   pass('empty history', (await request(`/api/tickets/${emptyId}/history`, customerA)).data, { items: [], totalCount: 0, page: 1, pageSize: 20 });
   pass('empty options', (await request(`/api/tickets/${emptyId}/history/filter-options`, customerA)).data, { actions: [], fields: [], actors: [] });
 }
-
