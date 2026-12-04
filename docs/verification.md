@@ -93,3 +93,17 @@ Gerçek PostgreSQL üzerinde composite PK/FK ve Restrict Delete, iki yönlü ten
 Migration öncesi backend durduruldu. .local/nd007/pre-migration.dump yedeği 71.074 bayt; pg_restore --list ile okunabilirlik doğrulandı. Migration sonrası yeni testler başlamadan, eski 14 uygulama tablosunun tüm alanlarındaki satır sayıları ve hash özetleri eşleşti (history ayrıntı alanları dahil). Tam restore provası ve migration Down çalıştırılmadı. Yeni iki tablo migration sırasında boş oluşturuldu; eski veriler silinmedi.
 
 Yalnızca backend container yeniden oluşturuldu. Frontend ve PostgreSQL kimlikleri ve başlangıç zamanları korunuyor; üç NovaDesk servisi healthy. Başka projelerin kaynaklarına yönelik işlem yapılmadı. Frontend dosyaları değişmedi. CI smoke adımına TAG_DB_CHECKS=1 eklendi; uzak GitHub Actions çalıştırılmadı. Tarayıcı testi ve frontend geliştirmesi bu kapsamda yapılmadı. Sentetik test kayıtları veritabanında bırakıldı. Commit/push/PR/merge yapılmadı.
+
+## ND-009 backend doğrulaması — 4 Aralık 2026
+
+- Branch: feature/nd-009-ticket-history-filtering. Commit/push yapılmadı.
+- Backend restore ve Release build başarılı; build 0 uyarı, 0 hata. xUnit 120/120: mevcut 61 ve yeni HistoryQueryTests 59. Sonuç: TestResults/backend.trx (Git dışı).
+- Gerçek API/PostgreSQL smoke: 631/631; mevcut 484 ve yeni ND009 147 kontrol. HISTORY_DB_CHECKS=1, TAG_DB_CHECKS=1 ve CI=true ile çalıştırıldı; atlanan grup yok. Sonuçlar TestResults/smoke.json ve TestResults/nd009-smoke.log içinde, Git dışında.
+- İlk smoke denemesi yeni testin yorumlardan önceki ticket version değerini beklemesi nedeniyle başarısızdı. Yorumlar version değiştirdiğinden fixture doğrulaması güncel detay response'una düzeltildi. Yeniden çalıştırılan tam koşu başarılı; uygulama davranışı bu nedenle değiştirilmedi.
+- UTC/offset dönüşümü, mikro-saniye sınırları, aynı CreatedAt için PostgreSQL Id sırası ve sayfa bütünlüğü; tüm gerçek Action/Field türleri; nullable eski kayıtlar, pasif personel, boş geçmiş ve seçenekler gerçek DB ile doğrulandı.
+- Customer sahipliği, Admin/SupportAgent erişimi, Atlas/Poyraz çift yönlü izolasyon, iki endpoint'te 401/404 ve geçersiz parametrelerde 400 doğrulandı. Liste projection'ı eski detay history alanlarıyla karşılaştırıldı; mevcut detay endpoint'i değişmedi.
+- Salt okuma denemeleri boyunca tüm History tablosunun fingerprint'i aynı kaldı. Yeni sentetik test kullanıcıları, talepleri ve geçmiş satırları yerel geliştirme DB'sinde kalır; önceki kullanıcı verileri silinmedi.
+- EF Core has-pending-model-changes başarılı: bekleyen model değişikliği yok. Entity, snapshot, migration ve index değişikliği yok; migration uygulanmadı. Bu işte yedek geri yükleme veya yük/performance benchmark testi yapılmadı.
+- Docker engine başlangıçta kapalıydı; mevcut Docker Desktop başlatıldı. Ardından yalnızca backend için `docker compose -p novadesk up -d --build --no-deps --wait backend` çalıştırıldı. Backend image build ve health başarılı. Frontend/PostgreSQL container kimlikleri ve engine açılışından sonraki StartedAt değerleri değişmedi. Üç NovaDesk servisi healthy.
+- CI smoke adımı her iki DB grubunu etkinleştirir; CI ortamında eksik bayrak fail-fast kontrolü vardır. Yeni xUnit dosyası mevcut solution test adımında, yeni API dosyası smoke import/çağrısında çalışır. Bu görevde uzak GitHub Actions çalıştırılmadı.
+- Frontend kaynakları/testleri değiştirilmedi veya çalıştırılmadı. Yeni UI bu aşamanın kapsamı dışındadır. Canlı eşzamanlı eklemelerde count ve sayfanın aynı snapshot garantisi bulunmaz; API dokümanında belirtilmiştir.

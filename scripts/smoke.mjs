@@ -1,3 +1,4 @@
+import { checkHistoryFiltering } from './history-filtering.mjs';
 import { checkTagging } from './tagging.mjs';
 import { checkDetailedHistory } from './detailed-history.mjs';
 import { checkAssignmentFilters } from './assignment-filters.mjs';
@@ -20,6 +21,7 @@ async function login(tenant, alias) {
 }
 async function getTicket(id, session) { const result = await call(`/api/tickets/${id}`, { session }); check('ticket detail', result.status); return result.data.ticket; }
 try {
+  if (process.env.CI) assert.ok(process.env.HISTORY_DB_CHECKS === '1' && process.env.TAG_DB_CHECKS === '1', 'CI requires HISTORY_DB_CHECKS=1 and TAG_DB_CHECKS=1');
   check('liveness', (await call('/health/live')).status);
   check('database readiness', (await call('/health/ready')).status);
   check('anonymous access denied', (await call('/api/tickets')).status, 401);
@@ -33,6 +35,7 @@ try {
   await checkAssignmentFilters({ call, check, adminA, agentA, customerA, adminB, customerB, catA, catB });
   await checkDetailedHistory({ call, check, adminA, agentA, customerA, customerA2, adminB, customerB, catA, catB, password });
   await checkTagging({ call, check, adminA, agentA, customerA, customerA2, adminB, customerB, catA, catB });
+  await checkHistoryFiltering({ call, check, adminA, agentA, customerA, customerA2, adminB, customerB, catA, catB, password });
   for (const session of [adminA, adminB, adminC]) {
     const r = await call('/api/tickets?pageSize=100', { session }); check('tenant seeded tickets', r.data.total >= 12, true);
     const users = await call('/api/users', { session }); check('tenant seeded users', users.data.length >= 5, true);

@@ -134,3 +134,48 @@ Filtre: GET /api/tickets?tagId={GUID}. Admin/SupportAgent içindir; geçerli fil
 Hatalar: 400 geçersiz ad/küme, bulunmayan veya yabancı etiket seçimi, Closed kuralı; 401 oturumsuz; 403 rol; 404 bulunmayan/yabancı yönetim etiketi veya erişilemeyen ticket; 409 duplicate normalize ad, kullanımdaki etiketi silme, stale version veya eşzamanlı değişiklik; 413 gövde boyutu. Geçersiz filtre doğrulaması rol kontrolünden önce yapılır. ProblemDetails standardı korunur. Yalnızca UX_Tags_Tenant_Name, PK_TicketTags ve FK_TicketTags_Tag için ilgili PostgreSQL hata kodları 409'a çevrilir; ilgisiz DB hataları 500 olarak loglanır.
 
 Migration: 20261203110039_TicketTagging. Up yalnızca iki tablo, anahtarlar ve index'leri ekler; mevcut kayıtları değiştirmez. Down etiket tablolarını siler ve sonradan oluşan etiket verisini kaybettirir; teslim doğrulamasında Down uygulanmadı.
+
+## ND-009 — Sayfalı işlem geçmişi
+
+`GET /api/tickets/{id}/history` mevcut detay endpoint'inden bağımsızdır. Detayın `history` alanı ve sıralaması değiştirilmedi. Yeni endpoint eski geçmiş alanlarına ek olarak `actorId` döndürür:
+
+```json
+{
+  "items": [{"id":"00000000-0000-0000-0000-000000000001","action":"Edited","detail":"Başlık güncellendi.","field":"Title","oldValue":"Eski başlık","newValue":"Yeni başlık","createdAt":"2026-12-04T10:00:00Z","actorId":"00000000-0000-0000-0000-000000000002","actor":"Demo Personel"}],
+  "totalCount": 1,
+  "page": 1,
+  "pageSize": 20
+}
+```
+
+Kimlikler ve içerik temsili örnektir. Eski kayıtlardaki `field`, `oldValue`, `newValue` null değerleri aynen korunur.
+
+| Parametre | Kabul edilen değer ve davranış |
+| --- | --- |
+| action | Created, Edited, StatusChanged, Assigned, Commented, TagAdded, TagRemoved |
+| field | Title, Priority, Category, Description, Status, Assignment, Tag |
+| actorId | Guid.Empty olmayan geçerli GUID; eşleşmeyen veya başka tenant kullanıcısı boş sonuç verir |
+| from | Dahil başlangıç; ISO 8601, saniye ve açık zaman dilimi zorunlu |
+| to | Hariç bitiş; ISO 8601, saniye ve açık zaman dilimi zorunlu |
+| page | Varsayılan 1; mevcut liste standardıyla 1–100000 |
+| pageSize | Varsayılan 20; 1–100 |
+
+Tüm filtreler isteğe bağlıdır ve AND ile birleşir. İsimler ve enum metinleri büyük/küçük harfe duyarlıdır. Bilinmeyen parametre, boş değer, tekrar, geçersiz değer veya `from >= to` 400 ProblemDetails döndürür. Sıfır GUID reddedilir. Tarih biçimi `yyyy-MM-ddTHH:mm:ss[.fffffff]Z` veya `yyyy-MM-ddTHH:mm:ss[.fffffff]±HH:mm` olur (1–7 kesir hanesi). Saat dilimsiz tarih kabul edilmez; sorgudan önce UTC'ye çevrilir. URL'de pozitif offset işareti `%2B` olarak kodlanmalıdır.
+
+Örnek: `GET /api/tickets/{id}/history?action=Edited&field=Title&from=2026-12-01T03:00:00%2B03:00&to=2026-12-05T00:00:00Z&page=1&pageSize=20`.
+
+Filtreler SQL IQueryable üzerinde CountAsync ve sayfalamadan önce uygulanır. Sıra `CreatedAt DESC, Id DESC` şeklindedir. `totalCount` filtrelenmiş toplamdır; sınır dışındaki geçerli sayfa boş `items` döndürür. Page sınırı ve checked Skip hesabı integer overflow'u engeller. Count ve sayfa sorguları tek snapshot transaction'ında değildir; eşzamanlı yeni kayıtlar arasında toplam/sayfa değişebilir. Bu endpoint canlı akış için cursor pagination garantisi vermez.
+
+### Filtre seçenekleri ve erişim
+
+`GET /api/tickets/{id}/history/filter-options`:
+
+```json
+{"actions":["Created","Edited"],"fields":["Title"],"actors":[{"id":"00000000-0000-0000-0000-000000000002","displayName":"Demo Personel"}]}
+```
+
+Seçenekler yalnızca erişilen talebin bütün geçmişinden, benzersiz ve sıralı olarak üretilir. Null Field seçenek oluşturmaz. Parametresiz çağrılması önerilir; liste endpoint'inin geçerli filtre/sayfalama parametreleri gönderilirse doğrulanır ancak seçenekleri daraltmaz. Pasif kullanıcıların kimliği ve mevcut görüntüleme adı korunur; e-posta veya tenant kullanıcı listesi açılmaz. Geçmişi olmayan talepte üç boş dizi döner.
+
+Her iki endpoint önce mevcut TicketAccess resource authorization ve tenant query filter ile talep erişimini doğrular: Customer kendi talebi, Admin/SupportAgent kendi tenant'ı. Erişilemeyen veya olmayan talep 404, geçersiz oturum 401 döndürür. Erişilemeyen talepte bozuk filtre de 404'tür. İstemciden tenant bağlamı alınmaz, IgnoreQueryFilters kullanılmaz. History ve kullanıcı okumaları AsNoTracking/projection ile yapılır; aktör başına ayrı istek/sorgu yoktur.
+
+Mevcut `(TenantId, TicketId, CreatedAt)` index'i kapsam ve tarih koşullarını destekler. Id ikincil sırası ve diğer filtreler için sorgu planı ek sıralama/eleme yapabilir. Yük ölçümü olmadan yeni index eklenmedi; şema/migration değişmedi. Yeni Action/Field yazıcıları ileride eklenirse doğrulama listesi ve testler birlikte güncellenmelidir.
