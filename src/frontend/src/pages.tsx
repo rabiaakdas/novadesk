@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Plus, Search, Ticket as TicketIcon, CircleDot, Clock3, CircleCheck, AlertCircle, SlidersHorizontal } from 'lucide-react';
-import { api, auth, date, priorityLabels, roleLabels, statusLabels, type Agent, type Category, type Priority, type Role, type Status, type Tenant, type Ticket, type TicketDetail, type TicketPage, type Tag, type User } from './api';
+import { api, auth, date, ticketDetailQuery, priorityLabels, roleLabels, statusLabels, type Agent, type Category, type Priority, type Role, type Status, type Tenant, type Ticket, type TicketPage, type Tag, type User } from './api';
 import { Empty, ErrorState, Loading } from './main';
 import { TagChips, TicketTagsPanel } from './TagPanels';
 import { canUseTags, tagQueryKey } from './tags';
@@ -77,7 +77,7 @@ export function CreateTicket() {
 }
 export function TicketDetailPage() {
   const { id } = useParams(); const qc = useQueryClient(); const [editing, setEditing] = useState(false); const [comment, setComment] = useState('');
-  const result = useQuery({ queryKey: ['ticket', id], queryFn: () => api<TicketDetail>(`/tickets/${id}`) });
+  const result = useQuery(ticketDetailQuery(id));
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') });
   const agents = useQuery({ queryKey: ['agents'], queryFn: () => api<Agent[]>('/agents') });
   const mutation = useMutation({ mutationFn: ({ path = '', method = 'POST', body }: { path?: string; method?: string; body: unknown }) => api(`/tickets/${id}${path}`, method, body), onSuccess: () => { setEditing(false); setComment(''); void qc.invalidateQueries({ queryKey: ['ticket', id] }); void qc.invalidateQueries({ queryKey: ['tickets'] }); void qc.invalidateQueries({ queryKey: ['dashboard'] }); } });
