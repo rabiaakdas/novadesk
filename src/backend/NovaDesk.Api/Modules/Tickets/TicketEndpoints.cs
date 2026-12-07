@@ -14,6 +14,14 @@ public record CommentRequest([property: Required, StringLength(4000, MinimumLeng
 
 public static partial class TicketEndpoints
 {
+    public static bool IncludeHistory(IQueryCollection query)
+    {
+        if (!query.TryGetValue("includeHistory", out var values)) return true;
+        if (values.Count != 1 || values[0] is not ("true" or "false"))
+            throw new AppException(400, "includeHistory yalnızca true veya false olmalıdır ve bir kez gönderilmelidir.");
+        return values[0] == "true";
+    }
+
     private static IQueryable<Ticket> Visible(AppDbContext db, CurrentUser current, HttpContext http) =>
         http.User.IsInRole(Roles.Customer) ? db.Tickets.Where(t => t.CreatedByUserId == current.UserId) : db.Tickets;
 
@@ -77,8 +85,9 @@ public static partial class TicketEndpoints
         });
         g.MapGet("/{id:guid}", async (Guid id, AppDbContext db, HttpContext http, IAuthorizationService auth) => {
             var ticket = await Find(id, db, http, auth);
+            var includeHistory = IncludeHistory(http.Request.Query);
             var comments = await db.Comments.Where(c => c.TicketId == id).OrderBy(c => c.CreatedAt).Select(c => new { c.Id, c.Body, c.CreatedAt, author = db.Users.Where(u => u.Id == c.AuthorId).Select(u => u.DisplayName).First() }).ToListAsync();
-            var history = await db.History.Where(c => c.TicketId == id).OrderByDescending(c => c.CreatedAt).Select(c => new { c.Id, c.Action, c.Detail, c.Field, c.OldValue, c.NewValue, c.CreatedAt, actor = db.Users.Where(u => u.Id == c.ActorId).Select(u => u.DisplayName).First() }).ToListAsync();
+            var history = includeHistory ? await db.History.Where(c => c.TicketId == id).OrderByDescending(c => c.CreatedAt).Select(c => new { c.Id, c.Action, c.Detail, c.Field, c.OldValue, c.NewValue, c.CreatedAt, actor = db.Users.Where(u => u.Id == c.ActorId).Select(u => u.DisplayName).First() }).ToListAsync() : [];
             var creator = await db.Users.Where(u => u.Id == ticket.CreatedByUserId).Select(u => u.DisplayName).SingleAsync();
             var tags = await (from link in db.TicketTags join tag in db.Tags on link.TagId equals tag.Id where link.TicketId == id orderby tag.NormalizedName, tag.Id select new { tag.Id, tag.Name }).ToListAsync();
             return Results.Ok(new { ticket, comments, history, creator, tags });

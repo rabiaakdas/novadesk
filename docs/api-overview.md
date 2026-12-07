@@ -179,3 +179,27 @@ Seçenekler yalnızca erişilen talebin bütün geçmişinden, benzersiz ve sır
 Her iki endpoint önce mevcut TicketAccess resource authorization ve tenant query filter ile talep erişimini doğrular: Customer kendi talebi, Admin/SupportAgent kendi tenant'ı. Erişilemeyen veya olmayan talep 404, geçersiz oturum 401 döndürür. Erişilemeyen talepte bozuk filtre de 404'tür. İstemciden tenant bağlamı alınmaz, IgnoreQueryFilters kullanılmaz. History ve kullanıcı okumaları AsNoTracking/projection ile yapılır; aktör başına ayrı istek/sorgu yoktur.
 
 Mevcut `(TenantId, TicketId, CreatedAt)` index'i kapsam ve tarih koşullarını destekler. Id ikincil sırası ve diğer filtreler için sorgu planı ek sıralama/eleme yapabilir. Yük ölçümü olmadan yeni index eklenmedi; şema/migration değişmedi. Yeni Action/Field yazıcıları ileride eklenirse doğrulama listesi ve testler birlikte güncellenmelidir.
+
+## ND-011 — Detay yanıtında geçmişi isteğe bağlı alma
+
+`GET /api/tickets/{id}` optional `includeHistory` kabul eder:
+
+| İstek | Davranış |
+|---|---|
+| Parametresiz | Önceki detay davranışı; tüm geçmiş dahil |
+| `?includeHistory=true` | Aynı geçmiş sorgusu ve önceki sıralama/alanlar |
+| `?includeHistory=false` | History sorgusu çalıştırılmaz; `history: []` döner |
+
+Değer yalnızca küçük harfli `true` veya `false` olabilir. Eksik değer, boşluklu değer, `1`, `True` veya aynı/çelişkili tekrarlı değer 400 ProblemDetails döndürür. Mevcut ilgisiz query parametrelerini yok sayma davranışı değiştirilmedi. Parametre doğrulamasından önce mevcut Find/TicketAccess kontrolü çalışır: erişilemeyen veya olmayan talep 404, geçersiz oturum 401 olmaya devam eder. Customer yalnızca kendi talebini; personel yalnızca kendi firmasındaki talepleri okuyabilir.
+
+Yanıt kökü değişmez: `ticket`, `comments`, `history`, `creator`, `tags`. Aşağıdaki örnekte ticket/comment/tag içerikleri kısaltılmıştır:
+
+```json
+{"ticket":{"id":"00000000-0000-0000-0000-000000000001"},"comments":[],"history":[],"creator":"Demo Kullanıcı","tags":[]}
+```
+
+`false` geçmişin veritabanında olmadığı anlamına gelmez; yalnızca bu yanıt için alınmadığını belirtir. Geçmiş kaydı olmayan talep her üç modda boş dizi döndürür. Geçmiş sorgusu koşullu dalın içindedir; önce sorgulayıp sonradan silme yapılmaz. Yorumlar ve diğer alanlar aynı biçimde alınır. Ayrı `/history` ve `/history/filter-options` endpoint'leri değişmedi. Yeni tablo, index veya migration yoktur.
+
+Frontend entegrasyonu sonraki aşamadadır: detay çağrısı `/tickets/{id}?includeHistory=false` olarak değiştirilebilir; mevcut TicketHistoryPanel ayrı sayfalı endpoint'i kullanmaya devam etmelidir. Bu backend tesliminde frontend dosyaları değiştirilmediği için mevcut UI varsayılan olarak tüm geçmişi almaya devam eder. Yorumların tamamı da detayda kalır; bütün detay verisinin sayfalandığı iddia edilmez.
+
+ND-011 frontend entegrasyonunda TicketDetailPage artık `includeHistory=false` gönderir; ayrı history ve filter-options sorguları korunur. Mevcut TypeScript TicketDetail sözleşmesinde history dizisi kalır. Bu ekranın history kaynağı boş detay dizisi değildir. Önceki backend tesliminde belirtilen entegrasyon bekleme durumu bu frontend değişikliğiyle giderilir.

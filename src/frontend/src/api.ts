@@ -47,3 +47,8 @@ export const date = (value: string) => new Intl.DateTimeFormat('tr-TR', { dateSt
 export type HistoryEntry = { id: string; action: string; detail: string; field?: string | null; oldValue?: string | null; newValue?: string | null; actor: string; createdAt: string };
 export type HistoryPage = { items: (HistoryEntry & { actorId: string })[]; totalCount: number; page: number; pageSize: number };
 export type HistoryFilterOptions = { actions: string[]; fields: string[]; actors: { id: string; displayName: string }[] };
+
+export const ticketDetailQuery = (id: string | undefined) => ({
+  queryKey: ['ticket', id],
+  queryFn: () => api<TicketDetail>(`/tickets/${id}?includeHistory=false`),
+});

@@ -95,3 +95,17 @@ Bu liste geliştiricinin tarayıcıda çalıştırması içindir. Otomatik yard�
 16. Dar mobil genişlikte filtreler ve uzun kullanıcı/alan adları taşmasın. Klavye ile tüm alanlara, Filtrele/Temizle/yeniden deneme/sayfalama düğmelerine erişin; label, focus, hata ve loading bildirimlerini kontrol edin. Ekran okuyucu doğrulaması ayrıca gereklidir.
 
 Sınır: mevcut detay endpoint'i eski history dizisini göndermeye devam eder. Ekran bu diziyi filtreleme/sayfalama için kullanmaz; toplam transfer tamamen optimize edilmiş değildir. Count ile sayfa sorgusu aynı DB snapshot'ını paylaşmadığından eşzamanlı eklemelerde toplam veya sayfa içeriği değişebilir.
+
+## ND-011 — Optimize detay isteği (manuel kontrol listesi)
+
+Bu senaryolar tarayıcıda henüz uygulanmadı; Node testleri ve HTTP kontrolleri görsel/DOM doğrulaması değildir.
+
+1. Customer, SupportAgent ve Admin ile erişilebilir talebi açın. Network panelinde detay GET isteği `includeHistory=false` taşımalı; yanıt `history: []` içermelidir.
+2. Geçmişin ayrı `/history` isteğinden, seçeneklerin `/history/filter-options` isteğinden geldiğini doğrulayın. Boş detay history dizisi ekranda geçmişi kaybettirmemeli.
+3. İşlem/alan/aktör/tarih filtrelerini ve önceki/sonraki sayfayı kullanın. Sonuç, toplam ve filtre temizleme davranışı korunmalı.
+4. Talep açıklaması, yorumlar, etiketler, atanan kişi ve durum bilgilerini karşılaştırın; mevcut düzen değişmemeli.
+5. İzin verilen düzenleme, durum, atama, yorum ve etiket işlemlerini uygulayın. Detay, geçmiş ve seçenekler yenilenmeli; aktif filtreye uymayan yeni kayıt görünmeyebilir.
+6. Başka talebe geçin ve oturum değiştirin; önceki talebin/hesabın cache sonuçları karışmamalı. Customer başka müşterinin talebine erişememeli.
+7. Geçmişsiz talep ile geçmişi olup filtre sonucu boş olan talebi ayrı kontrol edin; uygulama çökmemeli. API hatası ve yeniden deneme görünümü korunmalı.
+
+Bu frontend aşamasında tasarım, yetki kuralları veya response tipi değiştirilmedi. Tam geçmiş isteyen gelecekteki tüketiciler optimize ekranın sorgu factory'sini kullanmak yerine ayrı sözleşme/anahtar seçmelidir.

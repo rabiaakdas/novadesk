@@ -107,3 +107,37 @@ Yalnızca backend container yeniden oluşturuldu. Frontend ve PostgreSQL kimlikl
 - Docker engine başlangıçta kapalıydı; mevcut Docker Desktop başlatıldı. Ardından yalnızca backend için `docker compose -p novadesk up -d --build --no-deps --wait backend` çalıştırıldı. Backend image build ve health başarılı. Frontend/PostgreSQL container kimlikleri ve engine açılışından sonraki StartedAt değerleri değişmedi. Üç NovaDesk servisi healthy.
 - CI smoke adımı her iki DB grubunu etkinleştirir; CI ortamında eksik bayrak fail-fast kontrolü vardır. Yeni xUnit dosyası mevcut solution test adımında, yeni API dosyası smoke import/çağrısında çalışır. Bu görevde uzak GitHub Actions çalıştırılmadı.
 - Frontend kaynakları/testleri değiştirilmedi veya çalıştırılmadı. Yeni UI bu aşamanın kapsamı dışındadır. Canlı eşzamanlı eklemelerde count ve sayfanın aynı snapshot garantisi bulunmaz; API dokümanında belirtilmiştir.
+
+## ND-011 backend doğrulaması — 7 Aralık 2026
+
+Branch: feature/nd-011-ticket-detail-optimization. Kaynak analizi: detay endpoint'i her zaman History sorguluyordu; frontend TicketHistoryPanel ayrıca sayfalı geçmiş endpoint'ini kullanıyordu. Opt-in `includeHistory=false` koşullu sorgu dalı bu tekrarı backend tarafında kaldırır; frontend henüz parametreyi göndermiyor.
+
+| Kontrol | Sonuç |
+|---|---|
+| Backend restore / Release build | Başarılı; 0 uyarı, 0 hata |
+| Mevcut xUnit / yeni xUnit | 120/120 + 13/13 = 133/133; 0 atlanan |
+| Mevcut API/PostgreSQL / yeni kontroller | 631/631 + 66/66 = 697/697; 0 başarısız |
+| Toplam backend test ve API kontrolü | 830/830; frontend testleri bu koşuya dahil değil |
+| Test grupları | HISTORY_DB_CHECKS=1, TAG_DB_CHECKS=1, CI=true; SKIP yok |
+| Model / migration uyumu | has-pending-model-changes: değişiklik yok |
+| Docker | Yalnızca backend image build ve --no-deps yeniden oluşturma; üç servis healthy |
+| Sağlık endpoint'leri | /health/live ve /health/ready: HTTP 200 |
+
+Customer/Admin/SupportAgent üç detay modunda doğrulandı. Başka müşterinin talebi, Atlas–Poyraz iki yönlü erişim ve olmayan kayıtlarda 404; anonymous 401; geçersiz parametreler 400. Yorum ve etiket içeren fixture'da diğer bütün response alanları aynı kaldı. Eski ND-009 history filtreleme testleri dahil tüm smoke grupları geçti.
+
+PostgreSQL SQL kanıtı: kısa History transaction kilidi altında `true` isteğinin SELECT'i pg_stat_activity'de History tablosunu hedeflerken yakalandı; `false` yanıtı aynı kilit sürerken başarıyla geldi. Kilit kaldırılınca true ve varsayılan okuma da tamamlandı. Kaynak kodundaki koşullu sorgu dalı bu pozitif kontrolle desteklendi. SQL kanıtı `TestResults/nd011-sql.json`, sonuçlar `TestResults/backend.trx`, `TestResults/smoke.json`, `TestResults/nd011-smoke.log` içindedir; Git dışında tutulurlar. EF log ayarları, schema ve kalıcı izinler değiştirilmedi.
+
+### Gerçek ölçüm sonuçları
+
+Aynı sentetik Atlas Customer talebi; 30 yorum ve oluşturma kaydı dahil 31 geçmiş satırı. Loopback HTTP ile backend host portuna doğrudan erişildi; frontend/Nginx, TLS veya sıkıştırılmış transfer ölçülmedi. Her varyantta 3 ısınma + 15 ölçüm; sonrası varyantlar dönüşümlü çalıştırıldı. Ölçüm fixture'ı baseline ile after arasında deep equality ile karşılaştırıldı; veri değişmedi. DB kilit testi ayrı ve sonradan çalıştı; süre ölçümlerine dahil değil.
+
+| Ölçüm | JSON gövdesi (byte) | Geçmiş sayısı | Medyan (ms) | P95 (ms) |
+|---|---:|---:|---:|---:|
+| Değişiklik öncesi varsayılan | 11997 | 31 | 15,63 | 16,93 |
+| Değişiklik sonrası varsayılan | 11997 | 31 | 32,77 | 41,53 |
+| Değişiklik sonrası true | 11997 | 31 | 32,95 | 37,90 |
+| Değişiklik sonrası false | 5480 | 0 | 27,69 | 33,00 |
+
+Kesin gövde azalması **6517 byte (%54,32)**. Süre, istemcinin isteği başlatmasından tüm gövdeyi okumasına kadardır. 15 örnekte nearest-rank P95 en yüksek örneğe karşılık gelir. Sonrası false aynı koşudaki true'dan düşük medyana sahip olsa da önceki baseline'dan daha yavaştır. Container yeniden oluşturma, çalışma zamanı ısınması ve ortam yükü etkileri ayrıştırılmadı; bu sayılardan genel veya production gecikme kazancı sonucu çıkarılmaz. Yük/throughput testi yapılmadı.
+
+Özetler `TestResults/nd011-baseline.json` ve `TestResults/nd011-after.json` içindedir; secret/token içermez, Git dışında kalır. Sentetik fixture'lar veritabanında bırakıldı; veri reset veya volume silme yapılmadı. Frontend ve PostgreSQL container kimlikleri/başlangıç zamanları değişmedi. Build/test başarısızlığı yaşanmadı. Uzak GitHub Actions çalıştırılmadı; mevcut workflow yeni xUnit ve smoke modülünü kapsar. Commit, push, PR veya merge yapılmadı.
