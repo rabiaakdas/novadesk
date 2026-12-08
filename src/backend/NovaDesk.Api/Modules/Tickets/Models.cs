@@ -90,3 +90,13 @@ public sealed class TicketTag : ITenantEntity
     public Guid TicketId { get; set; }
     public Guid TagId { get; set; }
 }
+
+public sealed class TicketInternalNote : ITenantEntity
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TenantId { get; set; }
+    public Guid TicketId { get; set; }
+    public Guid AuthorId { get; set; }
+    public string Body { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}

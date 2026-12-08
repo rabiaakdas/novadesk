@@ -16,6 +16,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<TicketCategory> Categories => Set<TicketCategory>();
     public DbSet<TicketComment> Comments => Set<TicketComment>();
+    public DbSet<TicketInternalNote> InternalNotes => Set<TicketInternalNote>();
     public DbSet<TicketHistory> History => Set<TicketHistory>();
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<TicketTag> TicketTags => Set<TicketTag>();
@@ -67,6 +68,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => new { x.TenantId, x.AssignedToUserId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<TicketComment>(e => {
+            e.HasQueryFilter(x => x.TenantId == TenantId); e.Property(x => x.Body).HasMaxLength(4000);
+            e.HasIndex(x => new { x.TenantId, x.TicketId, x.CreatedAt });
+            e.HasOne<Ticket>().WithMany().HasForeignKey(x => new { x.TenantId, x.TicketId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => new { x.TenantId, x.AuthorId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<TicketInternalNote>(e => {
             e.HasQueryFilter(x => x.TenantId == TenantId); e.Property(x => x.Body).HasMaxLength(4000);
             e.HasIndex(x => new { x.TenantId, x.TicketId, x.CreatedAt });
             e.HasOne<Ticket>().WithMany().HasForeignKey(x => new { x.TenantId, x.TicketId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);

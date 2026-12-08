@@ -104,3 +104,24 @@ Yeni ticketDetail.test.ts mevcut npm test komutuna dahildir: üç rolün istek U
 7 Aralık 2026: mevcut 269 + yeni 7 = 276/276 frontend testi başarılı, 0 atlanan/başarısız. İlk typecheck test dosyasındaki readonly query key çıkarımı ve toSorted hedef lib uyumsuzluğunu yakaladı; test kodu uygun tip ve sort kullanımıyla düzeltildi. Son typecheck, lint ve production build sonuçları teslim raporunda belirtilir. CI mevcut npm test adımından yeni dosyayı çalıştırır; uzak CI bu görevde tetiklenmedi.
 
 Son doğrulama: typecheck, ESLint ve production build başarılı. Yalnızca frontend Docker servisi --no-deps ile yeniden build/oluşturuldu; üç servis healthy, backend/PostgreSQL kimlik ve StartedAt değerleri değişmedi. Frontend Nginx proxy'sinden mevcut sentetik ölçüm talebiyle Customer, SupportAgent ve Admin için 16 gerçek HTTP kontrolü geçti: sunulan bundle, boş detay history ve diğer alanların eşitliği, ayrı geçmiş, filtre, ikinci sayfa ve seçenekler. Bu kontroller Node üzerinden gerçek HTTP kullanır; browser render veya kullanıcı etkileşimi testi değildir. Yeni talep/veri fixture'ı oluşturulmadı; test login oturumları logout ile kapatıldı. Sonuçlar Git dışı TestResults/nd011-frontend.log ve TestResults/nd011-frontend-http.json içindedir. Docker kurulumunda mevcut ESLint destek süresi ve esbuild install-script uyarıları görüldü; bağımlılıklar değiştirilmedi.
+
+## ND-012 — Özel not güvenliği ve kabul testleri
+
+`InternalNoteTests` Body sınırlarını, tenant dışı ekleme/değiştirme/silme ve tenant değiştirme korumasını, Global Query Filter metadata'sını, composite ilişkileri ve alan sınırını sınar. `scripts/internal-notes.mjs` mevcut smoke akışının parçasıdır.
+
+Tam yerel API/PostgreSQL koşusu (yalnızca izole NovaDesk Development/CI veritabanında):
+
+```powershell
+$env:HISTORY_DB_CHECKS='1'
+$env:TAG_DB_CHECKS='1'
+$env:INTERNAL_NOTES_DB_CHECKS='1'
+node scripts/smoke.mjs
+```
+
+CI üç bayrağı da zorunlu kontrol eder. Yeni script API yetki matrisi, iki yönlü tenant erişimi, sahte kimlik alanları, içerik/sayfalama sınırları, staff paylaşımı ve müşteri response'larının önce/sonra eşitliğini sınar. PostgreSQL grubu composite FK, eşit tarihli sıralama, silme koruması, eşzamanlı kapatma/not oluşturmanın iki sırası ve deferred trigger ile commit hatası/rollback senaryolarını kapsar. Kontrollü trigger'lar yalnızca yeni fixture kimliklerini etkiler, finally bloğunda kaldırılır; testler aktif kullanıcı ortamında çalıştırılmamalıdır. İçerik için benzersiz sentetik işaretin hata yanıtına ve koşu sırasında backend loglarına sızmadığı kontrol edilir.
+
+Not ekleme öncesi/sonrası müşteri detay (varsayılan ve includeHistory=false), liste, dashboard, history ve history/filter-options yanıtları karşılaştırılır. Normal yorum regresyonu ve önceki smoke grupları korunur. Bu kontroller genel trafik zamanlama yan kanalı veya yük testi değildir. Liste count ve sayfa sorguları tek snapshot garantisi vermez. Tekrarlanan POST'lar ayrı not oluşturur; idempotency anahtarı eklenmedi.
+
+Migration öncesi backend durdurularak pg_dump custom-format yedeği alındı; pg_restore --list ile okunabilirliği doğrulandı. Migration sonrası ve testlerden önce mevcut 16 veri tablosunun satır sayıları ve içerik MD5 özetleri eşitti; yeni InternalNotes tablosu boştu. Migration metadata'sı beklenen şekilde büyüdü. Yedek ve karşılaştırma çıktıları Git dışındaki .local/nd012 altında saklanır; hassas veri içerebileceğinden paylaşılmamalıdır. Tam yedekten geri yükleme testi yapılmadı. Smoke koşuları sentetik kayıt bırakır, mevcut kayıtlar silinmez.
+
+8 Aralık 2026 ND-012 yerel doğrulama: backend 133 mevcut + 12 yeni = **145/145**, başarısız/atlanan 0. API/PostgreSQL 697 mevcut + 74 yeni = **771/771**, üç DB bayrağı açık, atlanan grup yok. Restore, Release build (0 uyarı/0 hata), EF pending model changes ve backend Docker build başarılı. Üç servis healthy; frontend/PostgreSQL container kimlikleri ve başlangıç zamanları değişmedi. Uzak GitHub Actions çalıştırılmadı; yeni kontroller mevcut pipeline'a eklendi. Frontend testleri bu backend görevinde yeniden çalıştırılmadı.
