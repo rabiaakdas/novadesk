@@ -125,8 +125,8 @@ NovaDesk/
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── docs/
-│   ├── workdays/day-001.md, day-002.md, day-003.md, day-004.md, day-005.md
-│   ├── learning/day-001-glossary.md, day-002-glossary.md, day-003-glossary.md, day-004-glossary.md, day-005-glossary.md
+│   ├── workdays/day-001.md, day-002.md, day-003.md, day-004.md, day-005.md, day-006.md
+│   ├── learning/day-001-glossary.md, day-002-glossary.md, day-003-glossary.md, day-004-glossary.md, day-005-glossary.md, day-006-glossary.md
 │   └── mimari, domain, API, kurulum ve doğrulama belgeleri
 ├── src/
 │   ├── backend/NovaDesk.Api/
@@ -232,12 +232,15 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 | 003 | 03.12.2026 | Teknik pekiştirme, ayrıntılı geçmiş, etiketleme ve genel regresyon | Tamamlandı | [Day 003 raporu](docs/workdays/day-003.md) | [Day 003 sözlüğü](docs/learning/day-003-glossary.md) |
 | 004 | 04.12.2026 | Teknik pekiştirme, problem analizi, bağımlılık incelemesi, geçmiş filtreleme ve regresyon | Tamamlandı | [Day 004 raporu](docs/workdays/day-004.md) | [Day 004 sözlüğü](docs/learning/day-004-glossary.md) |
 | 005 | 07.12.2026 | Teknik borç değerlendirmesi, detay API optimizasyonu ve teslim | Tamamlandı | [Day 005 raporu](docs/workdays/day-005.md) | [Day 005 sözlüğü](docs/learning/day-005-glossary.md) |
+| 006 | 08.12.2026 | ND-012 özel notlar, güvenlik, backend/frontend ve teslim | Tamamlandı | [Day 006 raporu](docs/workdays/day-006.md) | [Day 006 sözlüğü](docs/learning/day-006-glossary.md) |
 
 Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçlar ve bağımsız kodlama performansı hakkında doğrulanmamış başarı iddiası yapılmaz. ND-001, ND-002, ND-004 ve ND-005 main'e merge edildi; ND-003 aynı commit üzerinde başarılı CI yeniden çalıştırmasıyla sonuçlandı. Üçüncü gün Daily Stand-up, EDU-001, ND-006, ND-007, QA-001, REV-001 ve EOD-003 tamamlandı; toplam 480 dakika tahmini simülasyon planıdır, ölçülmüş süre değildir. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
 
 Dördüncü gün Stand-up, EDU-002, EDU-003, ND-008 incelemesi, ND-009, QA-002, REV-002 ve EOD-004 tamamlandı; **ilk çalışma haftası sona erdi**. 480 dakika planlanan süredir, ölçülmüş çalışma zamanı değildir. Bağımsız teknik yeterlilik ölçümü yapılmadı.
 
 İkinci hafta başladı ve beşinci iş günü tamamlandı. Günlük 8 saatlik tahmini plan korunurken görev yoğunluğu azaltıldı. ND-010 değerlendirmesi ve ND-011 teslimi [beşinci gün raporunda](docs/workdays/day-005.md), kavramlar [teknik sözlükte](docs/learning/day-005-glossary.md) kayıtlıdır. Planlanan 480 dakika gerçek süre ölçümü değildir.
+
+Altıncı iş günü tamamlandı. Başlangıçta iki güne planlanan ND-012, kullanıcı kararıyla aynı gün tamamlandı. Yalnızca Admin/SupportAgent erişimine açık özel notlar, müşteri görünür verileri değiştirmeden ayrı panel ve endpoint'lerde yönetilir. Yerel 145 backend + 771 API/PostgreSQL + 300 frontend = **1.216 regresyon kontrolü**; **110 yeni** kontrol, ayrıca **36 proxy HTTP** ile **1.252 otomatik** kontrol vardır. Kullanıcının bildirdiği **13/13 manuel** kabul dahil toplam **1.265** olur; sayılar code coverage değildir. PR/main CI başarıları uzak kayıtlardan ayrıca doğrulandı. Gerçek çalışma süresi üretilmedi; ayrıntılar [altıncı gün raporunda](docs/workdays/day-006.md) ve [sözlükte](docs/learning/day-006-glossary.md).
 
 ## Ürün backlog'u ve tamamlanan işler
 
@@ -252,6 +255,7 @@ Dördüncü gün Stand-up, EDU-002, EDU-003, ND-008 incelemesi, ND-009, QA-002, 
 | ND-007 | Tenant kapsamlı etiketleme, yönetim ve filtreleme. | Tamamlandı — [PR #6](https://github.com/rabiaakdas/novadesk/pull/6) |
 | ND-008 | Frontend bağımlılık incelemesi. | İnceleme tamamlandı; sürümler korundu, kod/commit/PR yok. Docker uyarıları takipte. |
 | ND-009 | İşlem geçmişi filtreleme ve sayfalama. | Tamamlandı — [PR #7](https://github.com/rabiaakdas/novadesk/pull/7) |
+| ND-012 | Destek ekibine özel talep notları; backend ve frontend. | Tamamlandı — [PR #9](https://github.com/rabiaakdas/novadesk/pull/9) |
 
 Açık bakım ve doğrulama sınırları: frontend bileşen bağımlılıklarının azaltılması, etiket adı güncellemesindeki Last Write Wins davranışı, yapılmamış tam yedek geri yükleme provası ve doğrulanmamış ekran okuyucu testleri. Sentetik kayıtlar yerel veritabanında kalır; gerçek production deployment yapılmadı. Ayrıntılar [üçüncü gün raporunda](docs/workdays/day-003.md).
 
