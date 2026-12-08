@@ -229,3 +229,11 @@ Başarı: 201 ve GET items içindeki tek not ile aynı yapı; Location ilgili ta
 Özel not eklenmesi Ticket Version, UpdatedAt, normal yorumlar, History, dashboard veya talep liste sıralamasını değiştirmez. Detay/history/filter-options yanıtlarına not veya not sayısı eklenmez. Başarısız not işlemi rollback olur. İçerik hata response'una veya uygulama loglarına yazılmaz; sensitive data logging açılmadı.
 
 Frontend entegrasyonu: yalnızca personelde ayrı sorgu çalıştırın; Customer için katalog/not isteği oluşturmayın. Liste yanıtı `items/total/page/pageSize`, yazar alanı `author` string'dir. Kapalı talepte liste okunabilir, oluşturma kapalıdır. Başarılı POST sonrası yalnızca ilgili özel not listesini yenilemek yeterlidir; müşteri geçmişi değişmez. Bu aşamada frontend değiştirilmedi.
+
+## ND-012 — Frontend özel not entegrasyonu
+
+TicketInternalNotesPanel, talep detayında normal yorumlardan ayrı gösterilir. Auth store aboneliği Customer/oturumsuz kullanıcı için sorgu çalıştıran alt bileşeni oluşturmaz. Sorgu ve POST yardımcıları da güncel kullanıcı bağlamını doğrular; geçersiz talep kimliğinde sorgu devre dışıdır. Backend yetkilendirmesi asıl güvenlik sınırı olmaya devam eder.
+
+Query Key: `['internal-notes', tenantId, userId, role, ticketId, page, 20]`. Başarılı POST yalnızca aynı kullanıcı ve talebin özel not sayfalarını invalidate eder; form temizlenir ve ilk sayfaya dönülür. Yorum, detay, dashboard ve geçmiş sorguları invalidate edilmez. Kullanıcı/tenant/rol/talep değişiminde panel key'i değişir ve yerel form state'i yeniden oluşturulur. Mevcut login/logout cache temizleme davranışı korunur; özel notlar tarayıcı storage'ına yazılmaz.
+
+Kapalı talepte liste görünür, form görünmez. Başarısız POST yazılmış metni korur ve mevcut ApiError mesajını gösterir; sunucuda eşzamanlı kapatma nedeniyle 400 alınırsa otomatik tekrar gönderim yapılmaz. Kullanıcı detay verisini yenileyene kadar açık görünen form üzerinden tekrar deneme yapabilir; backend kapalı talebe yazmayı yine engeller. Oturum kaybında güvenlik gereği panel kaldırılır ve yerel taslak korunmaz. Bu aşamada backend veya migration değişmedi.
