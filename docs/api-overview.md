@@ -203,3 +203,37 @@ Yanıt kökü değişmez: `ticket`, `comments`, `history`, `creator`, `tags`. A�
 Frontend entegrasyonu sonraki aşamadadır: detay çağrısı `/tickets/{id}?includeHistory=false` olarak değiştirilebilir; mevcut TicketHistoryPanel ayrı sayfalı endpoint'i kullanmaya devam etmelidir. Bu backend tesliminde frontend dosyaları değiştirilmediği için mevcut UI varsayılan olarak tüm geçmişi almaya devam eder. Yorumların tamamı da detayda kalır; bütün detay verisinin sayfalandığı iddia edilmez.
 
 ND-011 frontend entegrasyonunda TicketDetailPage artık `includeHistory=false` gönderir; ayrı history ve filter-options sorguları korunur. Mevcut TypeScript TicketDetail sözleşmesinde history dizisi kalır. Bu ekranın history kaynağı boş detay dizisi değildir. Önceki backend tesliminde belirtilen entegrasyon bekleme durumu bu frontend değişikliğiyle giderilir.
+
+## ND-012 — Talep özel notları
+
+Özel notlar normal yorumlardan bağımsızdır. Yalnızca Admin ve SupportAgent kendi firmalarının erişilebilir taleplerinde kullanabilir. Customer, kendi talebinde dahi her iki endpoint için 403 alır; geçersiz oturum 401, yetkili personel için bulunmayan veya başka firmaya ait talep 404 döner.
+
+### GET /api/tickets/{id}/internal-notes
+
+İsteğe bağlı `page=1`, `pageSize=20`; page 1–100000, pageSize 1–100 aralığındadır. Geçersiz, boş veya tekrarlanan sayfalama parametreleri 400 döner. Sıralama `CreatedAt DESC, Id DESC`; filtre/sayfalama PostgreSQL üzerinde uygulanır. Sınır dışı sayfa boş items döndürür. Kapalı talepler okunabilir.
+
+```json
+{"items":[{"id":"00000000-0000-0000-0000-000000000001","body":"Destek ekibine özel bilgi.","author":"Demo Destek Personeli","createdAt":"2026-12-08T12:00:00Z"}],"total":1,"page":1,"pageSize":20}
+```
+
+### POST /api/tickets/{id}/internal-notes
+
+```json
+{"body":"Destek ekibine özel bilgi."}
+```
+
+Başarı: 201 ve GET items içindeki tek not ile aynı yapı; Location ilgili talebin özel not koleksiyonudur. Body zorunlu, en çok 4000 karakterdir; ham girdi uzunluğu doğrulanır, baş/son boşluklar temizlenir ve boş sonuç reddedilir. Geçersiz içerik veya kapalı talep 400 ProblemDetails döndürür. TenantId, AuthorId ve CreatedAt sunucuda belirlenir; istemcinin ek kimlik alanları kullanılmaz. Düzenleme/silme endpoint'i yoktur.
+
+İstek version gerektirmez: transaction içindeki `SELECT FOR UPDATE` talep satırını kilitler ve güncel kapalı durumunu yeniden okur. Talep kapatma önce kilidi alırsa not reddedilir; not önce alırsa not commit edildikten sonra kapatma ilerler. Talebin mevcut optimistic concurrency mekanizması değiştirilmez.
+
+Özel not eklenmesi Ticket Version, UpdatedAt, normal yorumlar, History, dashboard veya talep liste sıralamasını değiştirmez. Detay/history/filter-options yanıtlarına not veya not sayısı eklenmez. Başarısız not işlemi rollback olur. İçerik hata response'una veya uygulama loglarına yazılmaz; sensitive data logging açılmadı.
+
+Frontend entegrasyonu: yalnızca personelde ayrı sorgu çalıştırın; Customer için katalog/not isteği oluşturmayın. Liste yanıtı `items/total/page/pageSize`, yazar alanı `author` string'dir. Kapalı talepte liste okunabilir, oluşturma kapalıdır. Başarılı POST sonrası yalnızca ilgili özel not listesini yenilemek yeterlidir; müşteri geçmişi değişmez. Bu aşamada frontend değiştirilmedi.
+
+## ND-012 — Frontend özel not entegrasyonu
+
+TicketInternalNotesPanel, talep detayında normal yorumlardan ayrı gösterilir. Auth store aboneliği Customer/oturumsuz kullanıcı için sorgu çalıştıran alt bileşeni oluşturmaz. Sorgu ve POST yardımcıları da güncel kullanıcı bağlamını doğrular; geçersiz talep kimliğinde sorgu devre dışıdır. Backend yetkilendirmesi asıl güvenlik sınırı olmaya devam eder.
+
+Query Key: `['internal-notes', tenantId, userId, role, ticketId, page, 20]`. Başarılı POST yalnızca aynı kullanıcı ve talebin özel not sayfalarını invalidate eder; form temizlenir ve ilk sayfaya dönülür. Yorum, detay, dashboard ve geçmiş sorguları invalidate edilmez. Kullanıcı/tenant/rol/talep değişiminde panel key'i değişir ve yerel form state'i yeniden oluşturulur. Mevcut login/logout cache temizleme davranışı korunur; özel notlar tarayıcı storage'ına yazılmaz.
+
+Kapalı talepte liste görünür, form görünmez. Başarısız POST yazılmış metni korur ve mevcut ApiError mesajını gösterir; sunucuda eşzamanlı kapatma nedeniyle 400 alınırsa otomatik tekrar gönderim yapılmaz. Kullanıcı detay verisini yenileyene kadar açık görünen form üzerinden tekrar deneme yapabilir; backend kapalı talebe yazmayı yine engeller. Oturum kaybında güvenlik gereği panel kaldırılır ve yerel taslak korunmaz. Bu aşamada backend veya migration değişmedi.

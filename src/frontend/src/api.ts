@@ -52,3 +52,6 @@ export const ticketDetailQuery = (id: string | undefined) => ({
   queryKey: ['ticket', id],
   queryFn: () => api<TicketDetail>(`/tickets/${id}?includeHistory=false`),
 });
+
+export type InternalNote = { id: string; body: string; author: string; createdAt: string };
+export type InternalNotePage = { items: InternalNote[]; total: number; page: number; pageSize: number };

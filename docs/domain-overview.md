@@ -44,3 +44,11 @@ TicketTag PK'si talep bazlı okumayı; (TenantId, TagId, TicketId) index'i etike
 | tagId ile filtreleme | Hayır | Evet | Evet |
 
 Tüm izinler kendi tenant'ıyla sınırlıdır. Closed taleplerin etiketleri değiştirilemez. Talep başına en fazla 20 etiket atanır. Kullanımdaki etiket silinemez. Etiket adı değişikliği, ilişkilendirildiği taleplerin Version/UpdatedAt değerlerini değiştirmez; eski history snapshot'larını yeniden yazmaz. Tag yönetiminde ayrı Version alanı yoktur: aynı etikete eşzamanlı geçerli ad değişikliklerinde son başarılı yazım geçerlidir. Ticket etiket kümesinde ise mevcut optimistic concurrency uygulanır.
+
+## ND-012 — TicketInternalNote
+
+`TicketInternalNote : ITenantEntity`, normal TicketComment ve TicketHistory'den ayrı `InternalNotes` tablosunda saklanır. Id, TenantId, TicketId ve AuthorId GUID; Body zorunlu varchar(4000); CreatedAt UTC timestamp with time zone'dur. Tenant kapsamındaki Global Query Filter ve mevcut SaveChangesAsync tenant write protection uygulanır.
+
+(TenantId, TicketId) → Tickets(TenantId, Id) ve (TenantId, AuthorId) → AspNetUsers(TenantId, Id) composite foreign key'leri farklı firmaların ilişkilendirilmesini veritabanında engeller. Her iki ilişki Restrict Delete kullanır. Listeleme için (TenantId, TicketId, CreatedAt), yazar FK için (TenantId, AuthorId) index'i vardır. Sıralamada Id ikincil anahtardır.
+
+`20261208103802_TicketInternalNotes` migration'ı yalnızca yeni tablo ve ilişkilerini oluşturur; mevcut migration/veriler değiştirilmez. Notlar müşteri görünür domain güncellemelerine ve audit akışına dahil edilmez. Not oluşturma transaction'ı talep satırını FOR UPDATE ile kilitler; AsNoTracking ile kilit sonrası güncel durum okunur, ilk yetkilendirme sorgusunun tracked durumu tekrar kullanılmaz. Not commit'i Ticket Version/UpdatedAt alanlarına dokunmaz. Not yazarı pasif olsa da kayıt ve görünen adı korunur.

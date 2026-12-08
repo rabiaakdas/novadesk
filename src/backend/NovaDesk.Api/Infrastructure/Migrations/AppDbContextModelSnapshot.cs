@@ -523,6 +523,38 @@ namespace NovaDesk.Api.Infrastructure.Migrations
                     b.ToTable("History");
                 });
 
+            modelBuilder.Entity("NovaDesk.Api.Modules.Tickets.TicketInternalNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "AuthorId");
+
+                    b.HasIndex("TenantId", "TicketId", "CreatedAt");
+
+                    b.ToTable("InternalNotes");
+                });
+
             modelBuilder.Entity("NovaDesk.Api.Modules.Tickets.TicketTag", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -683,6 +715,23 @@ namespace NovaDesk.Api.Infrastructure.Migrations
                     b.HasOne("NovaDesk.Api.Modules.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "ActorId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NovaDesk.Api.Modules.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TicketId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NovaDesk.Api.Modules.Tickets.TicketInternalNote", b =>
+                {
+                    b.HasOne("NovaDesk.Api.Modules.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "AuthorId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();

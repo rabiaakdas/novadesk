@@ -109,3 +109,21 @@ Bu senaryolar tarayıcıda henüz uygulanmadı; Node testleri ve HTTP kontroller
 7. Geçmişsiz talep ile geçmişi olup filtre sonucu boş olan talebi ayrı kontrol edin; uygulama çökmemeli. API hatası ve yeniden deneme görünümü korunmalı.
 
 Bu frontend aşamasında tasarım, yetki kuralları veya response tipi değiştirilmedi. Tam geçmiş isteyen gelecekteki tüketiciler optimize ekranın sorgu factory'sini kullanmak yerine ayrı sözleşme/anahtar seçmelidir.
+
+## ND-012 — Özel Notlar (manuel, henüz uygulanmadı)
+
+Aşağıdaki kontroller gerçek tarayıcıda uygulanmalıdır; otomatik/HTTP testleri bu etkileşimleri doğrulamış sayılmaz.
+
+1. **Admin:** Açık talepte normal yorumlardan ayrı Özel Notlar paneli, gizlilik açıklaması, yazar/tarih ve toplam sayı görünür. Yeni not ekleyin; yalnızca özel not listesi yenilensin.
+2. **SupportAgent:** Aynı talepte Admin notunu okuyun ve yeni not ekleyin. Backend sıralaması korunmalı, her iki personelin notları görünmeli.
+3. **Customer:** Kendi talebinde panel, özel not sayısı ve içerik görünmemeli. Network sekmesinde internal-notes GET veya POST isteği oluşmamalı. Normal yorumlar ve geçmiş çalışmalı.
+4. **Form sınırları:** Boş/boşluk metin gönderilememeli; sayaç doğru olmalı; 4000 karakter kabul edilmeli ve daha fazlası yazılamamalı. Baş/son boşlukları olan metin temizlenerek kaydedilmeli.
+5. **Güvenli metin:** Sentetik HTML benzeri içerik düz metin gösterilmeli; satır sonları korunmalı. Uzun kelime/ad mobil ekranda taşmamalı.
+6. **Sayfalama:** 20'den fazla not bulunan talepte önceki/sonraki düğmeleri, sınırlar ve toplam doğru olmalı. İkinci sayfadan not ekleyince ilk sayfa ve yeni not görünmeli; form temizlenmeli.
+7. **Tekrarlı gönderim:** Network yavaşlatılmışken hızlı çift tıklama/Enter yalnızca bir POST oluşturmalı. Kaydetme sırasında textarea ve gönder düğmesi devre dışı olmalı.
+8. **Başarısız gönderim:** Çevrimdışı veya 400 hata durumunda yazılan metin korunmalı ve Türkçe hata görünmeli. Yeniden deneme ile başarı sonrasında hata kalkmalı.
+9. **Kapalı talep:** Önceki notlar ve sayfalama görünür, oluşturma formu yoktur. Diğer oturum talebi form açıkken kapatırsa POST 400 mesajı gösterilmeli; içerik korunmalı, not eklenmemeli.
+10. **Liste durumları:** İlk yükleme, yeniden getirme, boş liste, hata ve tekrar deneme ayrı anlaşılır durumlar sunmalı. 401 oturum kaybında giriş akışına dönülmeli; 403/404 mevcut hata mekanizmasıyla gösterilmeli.
+11. **Oturum izolasyonu:** Personel oturumunu kapatıp Customer veya başka tenant/personelle giriş yapın. Önceki özel notlar/taslak görünmemeli; logout sonrası Query cache temizlenmeli. Talep değişiminde sayfa ve taslak sıfırlanmalı.
+12. **Regresyon:** Yorum ekleme, geçmiş filtreleme/sayfalama, etiket yönetimi, atama ve durum güncelleme mevcut davranışlarını korumalı.
+13. **Erişilebilirlik:** Klavyeyle textarea, gönderme, yeniden deneme ve sayfalama kullanılabilmeli; label ve sayaç ilişkilendirilmeli. Dar ekran, focus ve ekran okuyucu geri bildirimleri ayrıca incelenmeli.

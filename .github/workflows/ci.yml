@@ -41,6 +41,7 @@ jobs:
         env:
           TAG_DB_CHECKS: '1'
           HISTORY_DB_CHECKS: '1'
+          INTERNAL_NOTES_DB_CHECKS: '1'
       - name: Container status
         if: always()
         run: docker compose ps
