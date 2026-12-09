@@ -127,3 +127,20 @@ Aşağıdaki kontroller gerçek tarayıcıda uygulanmalıdır; otomatik/HTTP tes
 11. **Oturum izolasyonu:** Personel oturumunu kapatıp Customer veya başka tenant/personelle giriş yapın. Önceki özel notlar/taslak görünmemeli; logout sonrası Query cache temizlenmeli. Talep değişiminde sayfa ve taslak sıfırlanmalı.
 12. **Regresyon:** Yorum ekleme, geçmiş filtreleme/sayfalama, etiket yönetimi, atama ve durum güncelleme mevcut davranışlarını korumalı.
 13. **Erişilebilirlik:** Klavyeyle textarea, gönderme, yeniden deneme ve sayfalama kullanılabilmeli; label ve sayaç ilişkilendirilmeli. Dar ekran, focus ve ekran okuyucu geri bildirimleri ayrıca incelenmeli.
+
+## ND-013 — Takip listesi (manuel, henüz uygulanmadı)
+
+1. Admin ve SupportAgent menüsünde **Takip Ettiklerim** görünür; /watched-tickets açılır. SupportAgent users/settings/tags yönetim route'larına erişemez.
+2. Customer menüsünde takip bağlantısı ve detayda takip durumu/butonu yoktur. Doğrudan /watched-tickets yetkisiz sayfasına gider; Network'te watch veya watched=true isteği oluşmaz. Oturumsuz URL login'e gider.
+3. Detay GET/watch yüklenirken yanlış Takip et düğmesi görünmez. GET hata/çevrimdışı durumda false varsayılmaz; tekrar deneme sunulur.
+4. Admin ve SupportAgent açık, kapalı, atanmamış ve başka personele atanmış taleplerde takip et/bırak yapabilir. PUT ve DELETE body/Version içermez.
+5. Network yavaşlatılarak hızlı çift tıklama ve Enter denenir: mutation bitmeden ikinci istek gönderilmemeli. Düğme pending sırasında devre dışıdır.
+6. Başarısız veya belirsiz ağ yanıtında hata görünür; sunucudaki durum GET ile yeniden kontrol edilir. Yanıt başarısızken takip edilmiyor varsayılmaz.
+7. Takip listesinde arama, durum, öncelik, atama ve etiket kombinasyonları çalışır. Filtre değişince sayfa 1 olur; normal Tüm talepler/Taleplerim isteklerine watched eklenmez.
+8. Sayfalama, toplam ve sınır düğmeleri doğru çalışır. Son sayfadaki son takip başka sekmeden kaldırılıp liste yenilendiğinde son geçerli sayfaya dönülür.
+9. Boş listede Türkçe açıklama; yüklemede loading, hatada retry görünür. Mobilde filtreler ve detay takip kontrolü taşmaz.
+10. Admin'in bir talebi bırakması SupportAgent'ın aynı talebi takip etmesini değiştirmez. Kullanıcı/tenant değişiminde önceki takip bilgisi görünmez.
+11. Devam eden watch GET/PUT sırasında logout ve başka kullanıcıyla login denenir. Eski yanıt/callback yeni kullanıcının durumunu veya cache'ini değiştirmez. Aynı kullanıcıyla yeniden login de eski isteği geçersiz kılar.
+12. Süresi dolmuş token aynı oturumda refresh edilip watch işlemi tamamlanabilir. Eski refresh sürerken başka login yapılırsa eski refresh yeni oturumu geri almamalıdır.
+13. Takip mutation'ı yalnızca ilgili watch ve kişisel takip listelerini yeniler; Network'te gereksiz history/comments/internal-notes/dashboard sorguları tetiklenmez. Normal talep/etiket güncellemeleri takip listesindeki bilgileri yenilemeye devam eder.
+14. Klavye/focus, aria-pressed ve hata/status duyuruları kontrol edilir. Yorum, geçmiş, etiket, özel not, atama ve durum güncelleme regresyonları korunmalıdır. Ekran okuyucu ve gerçek DOM kontrolleri kullanıcı tarafından uygulanmalıdır.

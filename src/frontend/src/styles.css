@@ -15,3 +15,8 @@
 .internal-note-list li { border-bottom: 1px solid #e5e7eb; padding: 16px 0; overflow-wrap: anywhere; min-width: 0; }
 .internal-note-list time { display: block; color: #64748b; font-size: .85rem; margin-top: 4px; }
 .internal-notes textarea { max-width: 100%; }
+
+.ticket-detail-actions, .watch-control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.watch-control { max-width: 100%; overflow-wrap: anywhere; }
+.watch-control button { display: inline-flex; align-items: center; gap: 6px; }
+.watch-control .error, .watch-control small { flex-basis: 100%; }
