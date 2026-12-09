@@ -237,3 +237,32 @@ TicketInternalNotesPanel, talep detayında normal yorumlardan ayrı gösterilir.
 Query Key: `['internal-notes', tenantId, userId, role, ticketId, page, 20]`. Başarılı POST yalnızca aynı kullanıcı ve talebin özel not sayfalarını invalidate eder; form temizlenir ve ilk sayfaya dönülür. Yorum, detay, dashboard ve geçmiş sorguları invalidate edilmez. Kullanıcı/tenant/rol/talep değişiminde panel key'i değişir ve yerel form state'i yeniden oluşturulur. Mevcut login/logout cache temizleme davranışı korunur; özel notlar tarayıcı storage'ına yazılmaz.
 
 Kapalı talepte liste görünür, form görünmez. Başarısız POST yazılmış metni korur ve mevcut ApiError mesajını gösterir; sunucuda eşzamanlı kapatma nedeniyle 400 alınırsa otomatik tekrar gönderim yapılmaz. Kullanıcı detay verisini yenileyene kadar açık görünen form üzerinden tekrar deneme yapabilir; backend kapalı talebe yazmayı yine engeller. Oturum kaybında güvenlik gereği panel kaldırılır ve yerel taslak korunmaz. Bu aşamada backend veya migration değişmedi.
+
+## ND-013 — Kişisel talep takip listesi
+
+Admin ve SupportAgent, kendi firmalarındaki erişilebilir tüm talepleri (kapalı, kendisine/başkasına atanmış veya atanmamış) takip edebilir. Takip atama anlamına gelmez. Her kullanıcı yalnızca kendi kaydını yönetir; Admin başka kullanıcı adına işlem yapamaz. Bildirim, e-posta, takipçi sayısı/listesi ve frontend bu aşamanın kapsamı dışındadır.
+
+| Endpoint | Başarı yanıtı |
+|---|---|
+| GET /api/tickets/{id}/watch | 200; `{"isWatching":true}` veya `{"isWatching":false}` |
+| PUT /api/tickets/{id}/watch | 204; body gerektirmez, zaten varsa değişmez |
+| DELETE /api/tickets/{id}/watch | 204; zaten yoksa da başarılıdır |
+
+TenantId ve UserId yalnızca doğrulanmış CurrentUser'dan alınır. Gönderilen ek body/query kimlik alanları kullanıcı seçimi sağlamaz. PUT tekrarları CreatedAt'ı korur. Talep Version, UpdatedAt, durum, atama, yorumlar, geçmiş ve dashboard sayıları değişmez; mevcut response alanlarına takip bilgisi eklenmez.
+
+Anonymous 401, Customer 403 alır. Yetkili personel için bulunmayan veya farklı tenant'taki talep 404 döner; mevcut Find/TicketAccess kontrolü yeniden kullanılır. Kapalı talep takibe engel değildir.
+
+### watched filtresi
+
+```text
+GET /api/tickets?watched=true&page=1&pageSize=20
+GET /api/tickets?watched=true&assignment=unassigned&status=Open&priority=High
+GET /api/tickets?watched=true&mine=true
+GET /api/tickets?watched=false
+```
+
+Yalnızca küçük harfli `true` ve `false` kabul edilir. Boş, farklı değer veya tekrarlanan parametre 400; Customer'ın geçerli true/false kullanımı 403'tür. Parametre yoksa veya false ise mevcut liste korunur. true, yalnızca oturum sahibinin takip ettiği talepleri sorgular. `mine` hâlâ talebi oluşturan kullanıcı anlamına gelir. Search, status, priority, categoryId, tagId ve atama filtreleriyle AND olarak birleşir. EXISTS sorgusu CountAsync ve pagination öncesinde uygulanır. Yanıt hâlâ items/total/page/pageSize'dır.
+
+PUT, parametreli INSERT ON CONFLICT (TenantId, TicketId, UserId) DO NOTHING kullanır. DELETE, açık tenant/ticket/user koşullarıyla ExecuteDeleteAsync kullanır. Her SQL statement atomiktir; ayrı kontrol-sonra-ekle yarışı yoktur. Karma eşzamanlı PUT/DELETE'de son durum veritabanının işlem sırasına bağlıdır; bütün karma sıralar için sabit sonuç vaat edilmez. Beklenen PK çakışması dışında veritabanı hataları yutulmaz.
+
+Kullanıcı Customer'a çevrilirse mevcut Security Stamp yenilemesi eski oturumu geçersiz kılar; yeni oturumdaki rol takibe erişemez. Eski takip kayıtları korunur, otomatik temizleme yapılmaz. Kullanıcı tekrar personel olursa aynı kayıtlara yeniden erişebilir. Frontend entegrasyonu için tekil GET ile kişisel durum, PUT/DELETE ile değişiklik ve watched=true ile liste kullanılabilir; takipçi listesi endpoint'i yoktur.

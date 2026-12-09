@@ -63,7 +63,7 @@ app.Use(async (http, next) => {
     await next();
 });
 app.UseCors(); app.UseRateLimiter(); app.UseAuthentication(); app.UseAuthorization();
-app.MapAuth(); app.MapUsers(); app.MapTickets(); app.MapTicketHistory(); app.MapInternalNotes(); app.MapTags(); app.MapTenancy();
+app.MapAuth(); app.MapUsers(); app.MapTickets(); app.MapTicketHistory(); app.MapInternalNotes(); app.MapTicketWatch(); app.MapTags(); app.MapTenancy();
 app.MapGet("/health/live", () => Results.Ok(new { status = "healthy" })).AllowAnonymous();
 app.MapGet("/health/ready", async (AppDbContext db) => await db.Database.CanConnectAsync() ? Results.Ok(new { status = "healthy" }) : Results.StatusCode(503)).AllowAnonymous();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
