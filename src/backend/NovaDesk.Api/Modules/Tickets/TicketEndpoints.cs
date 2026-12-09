@@ -64,7 +64,11 @@ public static partial class TicketEndpoints
                 throw new AppException(400, "Geçersiz etiket filtresi.");
             if (hasTag && !http.User.IsInRole(Roles.Admin) && !http.User.IsInRole(Roles.Agent))
                 throw new AppException(403, "Etiket filtresini yalnızca destek personeli kullanabilir.");
+            var watched = Watched(http.Request.Query);
+            if (watched.HasValue && !http.User.IsInRole(Roles.Admin) && !http.User.IsInRole(Roles.Agent))
+                throw new AppException(403, "Takip filtresini yalnızca destek personeli kullanabilir.");
             var q = Visible(db, current, http).AsNoTracking();
+            if (watched == true) q = q.Where(t => db.Watchers.Any(w => w.TicketId == t.Id && w.UserId == current.UserId));
             if (hasTag) q = q.Where(t => db.TicketTags.Any(link => link.TicketId == t.Id && link.TagId == filterTagId));
             if (assignment == "unassigned") q = q.Where(t => t.AssignedToUserId == null);
             if (assignment == "assignedToMe") q = q.Where(t => t.AssignedToUserId == current.UserId);

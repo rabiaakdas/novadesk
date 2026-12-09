@@ -137,3 +137,37 @@ Yalnızca frontend Docker servisi --no-deps ile yeniden oluşturuldu. Backend ve
 Frontend Nginx proxy'si üzerinden **36/36 gerçek HTTP kontrolü** geçti: bundle sunumu, üç rolün login'i, iki personelin not ekleme/okuma ve sayfalaması, Customer/kimliksiz erişim engeli, 400/404, müşteri detayının değişmemesi, geçmişe not eklenmemesi, kapalı talepte okuma/yazma kuralları. Bir sentetik talep ve iki özel not oluşturuldu; mevcut kayıtlar silinmedi. Sonuçlar Git dışı TestResults/nd012-frontend-http.json içindedir. HTTP testleri tarayıcı render veya DOM etkileşimini doğrulamaz.
 
 Form sıfırlama, ilk sayfaya dönüş, başarısız mutation sonrası taslak korunması, hızlı çift tıklama engeli, kapalı form görünürlüğü, responsive görünüm ve klavye/focus kontrolleri kod incelemesine ek olarak manuel doğrulama gerektirir. Mevcut test altyapısı DOM çalıştırmaz; bu davranışlar otomatik olarak başarılı sayılmadı. [Manuel kabul listesi](manual-ui-checklist.md) güncellendi.
+
+## ND-013 — Watchlist testleri
+
+WatchlistTests; watched parametresinin yok/true/false/geçersiz/tekrarlı biçimlerini, tenant dışı yazma ve eksik tenant engelini, composite model ilişkilerini, tek ek indeksi ve üretilen EXISTS SQL'ini denetler. InMemory provider kullanılmaz; model testleri Npgsql üzerinden SQL üretir, DB erişimli kontroller aşağıdaki gerçek PostgreSQL grubundadır.
+
+`scripts/watchlist.mjs`, smoke akışında eski grupların ardından çalışır. Tam koşu:
+
+```powershell
+$env:HISTORY_DB_CHECKS='1'
+$env:TAG_DB_CHECKS='1'
+$env:INTERNAL_NOTES_DB_CHECKS='1'
+$env:WATCHLIST_DB_CHECKS='1'
+node scripts/smoke.mjs
+```
+
+CI dört bayrağı da zorunlu tutar; birinin eksikliği koşuyu başarısız yapar. Yerelde WATCHLIST_DB_CHECKS yoksa PostgreSQL grubunun atlandığı açıkça yazılır; böyle bir koşu tam kabul sayılmaz. Yeni birim testleri solution test adımında otomatik bulunur. Uzak CI çalıştırılmadan başarı iddia edilmez.
+
+API senaryoları: ilk/tekrar PUT ve DELETE, GET durumu, Admin/SupportAgent/Customer/anonymous matrisi, iki yönlü tenant ve aynı tenant kullanıcı izolasyonu, sahte body kimlikleri, kapalı talep, mine/assignment/status/priority/category/tag birleşimleri, count/sayfalama ve false/parametresiz eşitliği. Müşteri detay/liste/dashboard/history/options yanıtları önce/sonra karşılaştırılır. Yeni sentetik personelin rolü Customer'a çevrilerek eski token'ın 401, yeni token'ın 403 aldığı ve DB kaydının kaldığı kontrol edilir; mevcut personellerin rolü değiştirilmez.
+
+DB grubu CreatedAt korunması, PK ve iki yönlü FK kısıtlarını, 6 paralel PUT, 6 paralel DELETE ve karma işlemleri sınar. Fixture'a özel kısa BEFORE INSERT gecikmesi PUT isteklerinin örtüşmesini sağlar; tek satır ve 204 yanıtları beklenir. Karma PUT/DELETE son durumunun işlem sırasına bağlı olması nedeniyle 0 veya 1 kayıt kabul edilir. Ayrı kontrollü trigger hatasıyla ilgisiz DB hatasının 500 olarak kaldığı ve başarısız insert'in kayıt bırakmadığı doğrulanır. Trigger/function finally içinde kaldırılır. Testler yalnızca izole Development/CI DB'sinde çalıştırılmalıdır; sentetik talep/etiket/kullanıcı/takip kayıtları kalır.
+
+Migration öncesi yalnızca backend durdurularak pg_dump custom-format yedeği alındı; pg_restore --list okunabilirliği doğruladı. Migration sonrası testlerden önce 17 mevcut veri tablosunun satır sayısı ve içerik MD5 özetleri aynı, yeni Watchers boştu. Yedek/özetler Git dışı .local/nd013 içindedir; paylaşılmamalıdır. Tam yedekten geri yükleme, yük testi ve bütün olası concurrency sıralarının kapsamlı ispatı yapılmadı. Count ve sayfa sorguları ortak snapshot garantisi vermez.
+
+9 Aralık 2026 yerel sonuç: **161/161 xUnit** (145 mevcut + 16 yeni) ve **891/891 API/PostgreSQL kontrolü** (771 mevcut + 120 yeni), başarısız/atlanan 0. Dört DB_CHECKS grubu etkin çalıştı. Restore, Release build (0 uyarı/0 hata), backend Docker build ve EF pending model changes kontrolü başarılı. Frontend testleri backend kapsamındaki bu görevde yeniden çalıştırılmadı. Uzak GitHub Actions tetiklenmedi; test grubu yalnızca mevcut pipeline'a bağlandı.
+
+## ND-013 — Frontend test ve teslim kanıtı
+
+9 Aralık 2026: **336/336 frontend testi** başarılı (300 mevcut + 36 yeni), başarısız/atlanan 0. `watchlist.test.ts` mevcut Node test komutuna eklendi. Rol/oturumsuz engeli, GET/PUT/DELETE ve body olmayan 204, watched URL, mevcut filtre/mine davranışı, filtre sayfa reset'i, cache anahtar ayrımı, hedefli invalidation, 400/401/403/404/500 hataları, geciken yanıt/callback ve refresh oturum yarışı, normal refresh ve geçersiz sayfa hesabı sınandı. Gerçek QueryClient kullanılır; fetch bu otomatik testlerde stub'dır. Menü/guard render'ı, hızlı tıklama, pending düğmesi ve gerçek sayfa navigasyonu otomatik DOM testi olarak doğrulanmadı.
+
+Typecheck, ESLint ve production build başarılı. Yalnızca frontend Docker servisi yeniden build/oluşturuldu; backend ve PostgreSQL container kimlikleri ve StartedAt değerleri değişmedi. Üç servis healthy. Docker'da eslint@9.39.5 destek süresi ve esbuild@0.28.2 postinstall/allowScripts uyarıları tekrar görüldü; ND-008 takibi korunur, sürümler değiştirilmedi.
+
+Frontend Nginx proxy'si üzerinden **51/51 gerçek HTTP kontrolü** geçti: SPA route/bundle sunumu, Admin/SupportAgent PUT/DELETE tekrarları, kişisel liste ayrımı, Customer/anonymous engeli, iki yönlü tenant izolasyonu, status/priority/assignment filtreleri, kapalı talep ve müşteri detay verisinin değişmemesi. Atlas ve Poyraz'da toplam iki sentetik talep oluşturuldu; Atlas talebi test içinde kapatıldı. Poyraz test takibi ve sentetik talepler korunur; mevcut kayıtlar silinmedi. Test oturumları logout ile kapatıldı. Kanıt TestResults/nd013-frontend-http.json ve nd013-frontend-tests.log içindedir; Git'e eklenmez. Bu HTTP kontrolleri frontend React etkileşimlerini veya ekran görünümünü kanıtlamaz.
+
+CI mevcut npm test komutuyla yeni dosyayı kapsar; CI dosyası değiştirilmedi, uzak CI çalıştırılmadı. Backend testleri bu frontend görevinde yeniden çalıştırılmadı. Yeni WatchButton main/pages bileşenlerinden yardımcı import etmez; yeni circular dependency eklenmedi. Mevcut main/pages bağımlılığı kapsam dışıdır. Liste sayfa boyutu mevcut 10 standardıyla uyumludur; yük testi veya tam tarayıcı otomasyonu yapılmadı. [Manuel liste](manual-ui-checklist.md) uygulama bekliyor.

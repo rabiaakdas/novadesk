@@ -100,3 +100,11 @@ public sealed class TicketInternalNote : ITenantEntity
     public string Body { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
+
+public sealed class TicketWatcher : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid TicketId { get; set; }
+    public Guid UserId { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}

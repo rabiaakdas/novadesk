@@ -22,25 +22,32 @@ export const auth = {
   set: (value: Session | null) => { session = value; listeners.forEach(fn => fn(value)); },
 };
 export async function refresh(): Promise<Session | null> {
-  if (!refreshPromise) refreshPromise = fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' }).then(async r => {
-    const value: Session | null = r.ok ? await r.json() : null; auth.set(value); return value;
-  }).catch(() => { auth.set(null); return null; }).finally(() => { refreshPromise = null; });
+  if (!refreshPromise) {
+    const startingSession = session;
+    refreshPromise = fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' }).then(async r => {
+    const value: Session | null = r.ok ? await r.json() : null;
+    if (session !== startingSession) return null;
+    auth.set(value); return value;
+  }).catch(() => { if (session === startingSession) auth.set(null); return null; }).finally(() => { refreshPromise = null; });
+  }
   return refreshPromise;
 }
 export class ApiError extends Error {
   readonly status: number;
   constructor(message: string, status: number) { super(message); this.name = 'ApiError'; this.status = status; }
 }
-export async function api<T>(path: string, method = 'GET', body?: unknown, retry = true): Promise<T> {
+export async function api<T>(path: string, method = 'GET', body?: unknown, retry = true, guard?: () => void): Promise<T> {
+  guard?.();
   const response = await fetch(`/api${path}`, { method, credentials: 'include', headers: {
     ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(session ? { Authorization: `Bearer ${session.accessToken}` } : {}),
   }, body: body === undefined ? undefined : JSON.stringify(body) });
+  guard?.();
   if (response.status === 401 && retry && !path.startsWith('/auth/')) {
-    if (await refresh()) return api<T>(path, method, body, false);
+    if (await refresh()) return api<T>(path, method, body, false, guard);
   }
   if (!response.ok) { const error = await response.json().catch(() => null); throw new ApiError(error?.title ?? (response.status === 403 ? 'Bu işlem için yetkiniz yok.' : response.status === 401 ? 'Oturum açmanız gerekiyor veya giriş bilgileri hatalı.' : 'İşlem tamamlanamadı. Lütfen tekrar deneyin.'), response.status); }
   if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
+  const value = await response.json() as T; guard?.(); return value;
 }
 export const date = (value: string) => new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 

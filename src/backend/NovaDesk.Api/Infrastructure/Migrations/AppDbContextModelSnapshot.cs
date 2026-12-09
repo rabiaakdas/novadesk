@@ -573,6 +573,27 @@ namespace NovaDesk.Api.Infrastructure.Migrations
                     b.ToTable("TicketTags");
                 });
 
+            modelBuilder.Entity("NovaDesk.Api.Modules.Tickets.TicketWatcher", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TenantId", "TicketId", "UserId");
+
+                    b.HasIndex("TenantId", "UserId", "TicketId");
+
+                    b.ToTable("Watchers");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -761,6 +782,23 @@ namespace NovaDesk.Api.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_TicketTags_Ticket");
+                });
+
+            modelBuilder.Entity("NovaDesk.Api.Modules.Tickets.TicketWatcher", b =>
+                {
+                    b.HasOne("NovaDesk.Api.Modules.Tickets.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TicketId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NovaDesk.Api.Modules.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "UserId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

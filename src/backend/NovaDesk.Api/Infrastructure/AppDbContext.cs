@@ -19,6 +19,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
     public DbSet<TicketInternalNote> InternalNotes => Set<TicketInternalNote>();
     public DbSet<TicketHistory> History => Set<TicketHistory>();
     public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<TicketWatcher> Watchers => Set<TicketWatcher>();
     public DbSet<TicketTag> TicketTags => Set<TicketTag>();
     public DbSet<AuthSession> Sessions => Set<AuthSession>();
 
@@ -50,6 +51,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
             e.Property(x => x.Name).HasMaxLength(64); e.Property(x => x.NormalizedName).HasMaxLength(64);
             e.HasIndex(x => new { x.TenantId, x.NormalizedName }).IsUnique().HasDatabaseName("UX_Tags_Tenant_Name");
             e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<TicketWatcher>(e => {
+            e.HasKey(x => new { x.TenantId, x.TicketId, x.UserId });
+            e.HasQueryFilter(x => x.TenantId == TenantId);
+            e.HasIndex(x => new { x.TenantId, x.UserId, x.TicketId });
+            e.HasOne<Ticket>().WithMany().HasForeignKey(x => new { x.TenantId, x.TicketId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => new { x.TenantId, x.UserId }).HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<TicketTag>(e => {
             e.HasKey(x => new { x.TenantId, x.TicketId, x.TagId }); e.HasQueryFilter(x => x.TenantId == TenantId);
