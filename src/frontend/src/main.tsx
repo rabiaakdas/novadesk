@@ -4,13 +4,13 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Ticket, Plus, Users, Settings, UserRound, LogOut, LifeBuoy, Menu, ShieldCheck, Bookmark } from 'lucide-react';
-import { api, auth, refresh, roleLabels, type Session, type Tenant } from './api';
+import { api, auth, refresh, retryQuery, roleLabels, type Session, type Tenant } from './api';
 import { Dashboard, TicketList, TicketDetailPage, CreateTicket, UserManagement, TenantSettings, Profile } from './pages';
 import { TagManagement } from './TagPanels';
 import { canManageTags } from './tags';
 import './styles.css';
 
-export const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 20000 } } });
+export const queryClient = new QueryClient({ defaultOptions: { queries: { retry: retryQuery, staleTime: 20000 } } });
 export function Loading() { return <div className="state" role="status"><span className="spinner"/>Veriler yükleniyor…</div>; }
 export function ErrorState({ error }: { error: Error | null }) { return <div className="error" role="alert">{error?.message ?? 'Beklenmeyen bir hata oluştu.'}</div>; }
 export function Empty({ text = 'Henüz bir kayıt bulunmuyor.' }: { text?: string }) { return <div className="state"><LifeBuoy size={32}/><h3>{text}</h3><p>Filtrelerinizi değiştirebilir veya yeni bir talep oluşturabilirsiniz.</p></div>; }
@@ -45,7 +45,7 @@ function StaffGuard() { return canWatch(auth.get()?.user.role) ? <Outlet/> : <Na
 function AdminGuard() { return canManageTags(auth.get()?.user.role) ? <Outlet/> : <Navigate to="/unauthorized" replace/>; }
 function App() {
   const [session, setSession] = useState<Session | null>(auth.get()); const [ready, setReady] = useState(false);
-  useEffect(() => { const unsubscribe = auth.subscribe(value => { setSession(value); if (!value) queryClient.clear(); }); void refresh().finally(() => setReady(true)); return unsubscribe; }, []);
+  useEffect(() => { const unsubscribe = auth.subscribe(value => { setSession(value); if (!value) queryClient.clear(); }); void refresh().catch(() => null).finally(() => setReady(true)); return unsubscribe; }, []);
   if (!ready) return <Loading/>;
   return <Routes><Route path="/login" element={session ? <Navigate to="/" replace/> : <Login/>}/><Route element={session ? <Layout session={session}/> : <Navigate to="/login" replace/>}><Route index element={<Dashboard/>}/><Route path="tickets" element={<TicketList/>}/><Route element={<StaffGuard/>}><Route path="watched-tickets" element={<TicketList watched/>}/></Route><Route path="my-tickets" element={<TicketList mine/>}/><Route path="tickets/new" element={<CreateTicket/>}/><Route path="tickets/:id" element={<TicketDetailPage/>}/><Route path="profile" element={<Profile/>}/><Route element={<AdminGuard/>}><Route path="tags" element={<TagManagement/>}/><Route path="users" element={<UserManagement/>}/><Route path="settings" element={<TenantSettings/>}/></Route><Route path="unauthorized" element={<div className="state"><ShieldCheck size={40}/><h1>Erişim yetkiniz yok</h1><p>Bu alana erişmek için gerekli yetkiye sahip değilsiniz.</p><NavLink to="/">Genel bakışa dön</NavLink></div>}/><Route path="*" element={<div className="state"><h1>Sayfa bulunamadı</h1><NavLink to="/">Genel bakışa dön</NavLink></div>}/></Route></Routes>;
 }

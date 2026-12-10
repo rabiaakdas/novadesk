@@ -171,3 +171,57 @@ Typecheck, ESLint ve production build başarılı. Yalnızca frontend Docker ser
 Frontend Nginx proxy'si üzerinden **51/51 gerçek HTTP kontrolü** geçti: SPA route/bundle sunumu, Admin/SupportAgent PUT/DELETE tekrarları, kişisel liste ayrımı, Customer/anonymous engeli, iki yönlü tenant izolasyonu, status/priority/assignment filtreleri, kapalı talep ve müşteri detay verisinin değişmemesi. Atlas ve Poyraz'da toplam iki sentetik talep oluşturuldu; Atlas talebi test içinde kapatıldı. Poyraz test takibi ve sentetik talepler korunur; mevcut kayıtlar silinmedi. Test oturumları logout ile kapatıldı. Kanıt TestResults/nd013-frontend-http.json ve nd013-frontend-tests.log içindedir; Git'e eklenmez. Bu HTTP kontrolleri frontend React etkileşimlerini veya ekran görünümünü kanıtlamaz.
 
 CI mevcut npm test komutuyla yeni dosyayı kapsar; CI dosyası değiştirilmedi, uzak CI çalıştırılmadı. Backend testleri bu frontend görevinde yeniden çalıştırılmadı. Yeni WatchButton main/pages bileşenlerinden yardımcı import etmez; yeni circular dependency eklenmedi. Mevcut main/pages bağımlılığı kapsam dışıdır. Liste sayfa boyutu mevcut 10 standardıyla uyumludur; yük testi veya tam tarayıcı otomasyonu yapılmadı. [Manuel liste](manual-ui-checklist.md) uygulama bekliyor.
+
+## ND-015 — Merkezi session scope ve güvenli retry
+
+`api.ts` session generation ve tenant/kullanıcı/rol kapsamının tek sahibidir. `auth.set` açık login/logout geçişidir; aynı kullanıcıyla yeniden login dahil generation değişir. Başarılı, aynı kimlikli access token refresh generation değiştirmez. İlk açılıştaki null session refresh'i bootstrap olarak yeni session oluşturabilir. Watchlist kendi sayacını tutmaz; mevcut istek ve callback guard'ları merkezi generation kullanır.
+
+Yetkili API çağrısı başlangıç kapsamını yakalar. Fetch, refresh, JSON parse ve retry sınırlarında kapsam doğrulanır; GET/POST/PUT/DELETE yeniden gönderimi aynı kapsamı kullanır. Gecikmiş 401 sırasında token zaten yenilenmişse ikinci refresh yerine güncel token ile tek retry yapılır. `SessionScopeError`, ApiError'ın ayırt edilebilir alt türüdür (yerel hata sınıflandırması için status 401); TanStack Query bu hatayı otomatik tekrar denemez. Diğer query hataları için mevcut bir retry korunur. Login/logout/refresh geçiş endpoint'lerinin özel davranışı ve auth endpoint'lerinde otomatik refresh yapılmaması korunur; `/auth/me` ve `/auth/password` kapsam kontrolüne dahildir.
+
+Single Flight kaydı generation'a bağlıdır. Eski Promise yeni oturum tarafından paylaşılmaz ve finally yalnızca kendi kaydını temizler. Bekleyen refresh sırasında session değişirse HttpOnly cookie sırası belirsiz kabul edilir: yeni refresh paralel başlatılmaz; eski işlem tamamlandıktan sonra da açık, yeni bir login yapılana kadar otomatik refresh reddedilir. Yeni session'ın mevcut access token'ıyla yeni istekler çalışabilir. Bu bilinçli fail-closed davranışıdır; cookie'nin sunucuda/tarayıcıda geri alınması değildir. Refresh farklı kullanıcı/tenant/rol döndürürse sonuç benimsenmez, mevcut JS oturumu kapatılır ve yeniden giriş gerekir. Refresh network hatasının mevcut oturumu kapatma politikası değiştirilmedi.
+
+`auth.test.ts` npm test komutuna dahildir. 34 yeni kontrol; eşzamanlı/gecikmiş 401, token/body/method korunması, dört HTTP metodunda oturum değişimi, aynı kullanıcıyla yeniden login, bootstrap, null-to-null logout, refresh sırasında login/logout, generation değişiminde eski Promise'in reddi ve güvenli yeniden giriş sonrası Single Flight, farklı refresh kimlikleri, JSON parse/network gecikmeleri, gerçek QueryClient retry politikası, 204/ProblemDetails ve internal note POST regresyonunu sınar. Fetch yanıtları kontrollü stub ve deferred Promise ile üretilir; tarayıcı cookie davranışı veya DOM etkileşimi doğrulanmaz.
+
+10 Aralık 2026 yerel doğrulama: **336 mevcut + 34 yeni = 370/370 frontend testi**, **161/161 mevcut xUnit testi**, **891/891 mevcut API/PostgreSQL kontrolü** başarılı; başarısız/atlanan 0. Backend restore/Release build, frontend typecheck, ESLint ve production build başarılı. API koşusunda HISTORY_DB_CHECKS, TAG_DB_CHECKS, INTERNAL_NOTES_DB_CHECKS ve WATCHLIST_DB_CHECKS birlikte 1 olarak ayarlandı. Yeni backend testi eklenmedi. Smoke koşusu mevcut yaklaşımıyla sentetik kayıt bırakır. Kanıtlar Git dışındaki TestResults/nd015-* dosyalarındadır. Mevcut CI npm test adımı yeni frontend dosyasını kapsar; uzak CI çalıştırılmadı.
+
+ND-016–ND-019 kapsamında takip edilecek açık konular bu değişiklikle tamamlanmış sayılmaz: genel mutation callback kapsam koruması, backend logout/rotation ve Set-Cookie yarışları, çoklu sekme koordinasyonu ve refresh network-error politikası. Bu numaraların ayrıntılı görev tanımları repository'de bulunmadığından burada ayrıca numara/konu eşlemesi üretilmedi. Cookie belirsizlik bayrağı yalnızca mevcut JavaScript çalışma bağlamındadır; reload/çoklu sekme için sunucu güvenliği garantisi değildir. Sunucuda tamamlanmış mutation oturum değişikliğiyle geri alınmaz.
+
+Manuel kabul (otomatik DOM doğrulaması değildir):
+
+1. Üç rolle login, sayfa yenileme/bootstrapping ve logout; mevcut navigasyonun korunması.
+2. Access token süresi dolduğunda eşzamanlı liste/detay isteklerinin yenilenip devam etmesi.
+3. Geciktirilmiş eski GET/POST yanıtı sırasında kullanıcı değişimi; eski işlemin yeni kullanıcıyla tekrar gönderilmemesi.
+4. Aynı kullanıcıyla logout/login sırasında eski yanıtların reddi.
+5. Refresh beklerken logout/login; belirsiz cookie durumunda paralel refresh olmaması ve eski işlem tamamlandıktan sonra yeni login ile toparlanma.
+6. Watchlist ve özel not işlemleri; mevcut rol engelleri, normal refresh ve hata mesajlarının korunması.
+
+ND-015 Docker doğrulaması: yalnızca frontend imajı build edildi ve `docker compose up -d --no-deps --wait frontend` ile container yenilendi. Üç NovaDesk servisi healthy; backend ve PostgreSQL container kimlikleri ile StartedAt değerleri aynı kaldı. Backend readiness JSON yanıtı ve frontend HTML/yeni bundle HTTP 200 ile doğrulandı. ESLint 9.39.5 destek süresi ve esbuild 0.28.2 postinstall/allowScripts uyarıları tekrar görüldü; paket sürümleri değiştirilmedi. Gerçek tarayıcı, çoklu sekme ve Set-Cookie yarışları çalıştırılmadı.
+
+## ND-020 — NuGet güvenlik düzeltmesi (10 Aralık 2026)
+
+[PR #11](https://github.com/rabiaakdas/novadesk/pull/11), `14682c2` commit'i için [CI #28 / run 48531509364](https://github.com/rabiaakdas/novadesk/actions/runs/48531509364) log arşivinin tamamı indirildi ve incelendi. Host restore/build/test adımları başarılı; Docker backend restore NU1902 ve NU1903 nedeniyle başarısız, API smoke adımı atlanmıştı. TreatWarningsAsErrors güvenlik uyarılarını doğru biçimde hata yaptı.
+
+| Bağımlılık | Önce | Sonra | Gerekçe |
+| --- | --- | --- | --- |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.15 direct | 10.0.16 direct | CVE-2026-136581, moderate; ilk düzeltilmiş .NET 10 sürümü |
+| Microsoft.Bcl.Cryptography | 10.0.2 transitive | 10.0.16 direct override | CVE-2026-128145, high; transitive zincirde güvenli minimum sürümü seçtirmek |
+| Microsoft.EntityFrameworkCore.Design | 10.0.15 | 10.0.16 | Identity'nin gerektirdiği EF Core/Relational 10.0.16 ile tasarım zamanı uyumu |
+| dotnet-ef (yerel araç manifesti) | 10.0.15 | 10.0.16 | EF araç/runtime patch uyumu |
+
+Cryptography zinciri: JwtBearer 10.0.15 → IdentityModel.Protocols.OpenIdConnect 8.19.2 → IdentityModel.Tokens 8.19.2 → Bcl.Cryptography. IdentityModel.Tokens en az 10.0.2 talep ettiği için yalnızca Identity güncellemesi bu açığı gidermez. Direct override üst kimlik doğrulama paketlerini gereksiz güncellemeden 10.0.16'yı seçtirir. JwtBearer/OpenApi 10.0.15 ve Npgsql provider 10.0.4 korundu. Npgsql'nin EF Core aralığı `[10.0.15, 11.0.0)` olduğundan 10.0.16 uyumludur. EF Core/Abstractions/Analyzers/Relational ve Design'ın DependencyModel bağımlılığı 10.0.16'ya çözümlendi; test projesindeki Identity.Core/Stores da 10.0.16 oldu.
+
+Resmî kaynaklar: [Identity güvenlik bildirimi](https://github.com/advisories/GHSA-47j5-f64q-w7xc), [Cryptography güvenlik bildirimi](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), [Identity NuGet](https://www.nuget.org/packages/Microsoft.AspNetCore.Identity.EntityFrameworkCore/10.0.16), [Cryptography NuGet](https://www.nuget.org/packages/Microsoft.Bcl.Cryptography/10.0.16), [EF Design NuGet](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Design/10.0.16), [dotnet-ef NuGet](https://www.nuget.org/packages/dotnet-ef/10.0.16).
+
+Yerel/CI farkı: eski paketlerle `dotnet restore NovaDesk.sln --force --no-http-cache -p:NuGetAuditMode=all` yerelde aynı NU1902/NU1903 hatalarını yeniden üretti. Önceki no-op restore veya önbellekteki audit verisi güvenlik garantisi değildir. Yerel SDK 10.0.401; CI host ve başarısız Docker build SDK'sı 10.0.405. Docker SDK image digest'i CI loguyla eşleşti. Dolayısıyla fark yalnızca SDK sürümüne bağlanamaz. NuGet feed/cache/tazelik farkı olası açıklamadır; önceki başarılı host restore'un aldığı VulnerabilityInfo yanıtı ve cache içeriği loglanmadığından kesin neden bağımsız doğrulanamadı.
+
+Doğrulama sonuçları:
+
+- Güncelleme sonrası force/no-http-cache restore başarılı. `dotnet list NovaDesk.sln package --vulnerable --include-transitive --format json` iki projede de bilinen açık bildirmedi. NuGetAudit=true, NuGetAuditMode=all, NuGetAuditLevel=low ve API TreatWarningsAsErrors=true korunuyor; suppression eklenmedi.
+- Backend Release build: 0 uyarı/0 hata; mevcut xUnit **161/161**, başarısız/atlanan 0.
+- dotnet-ef 10.0.16 ile pending model changes yok; migration oluşturulmadı.
+- Mevcut frontend **370/370**, typecheck, lint ve production build başarılı; ND-015 kaynakları ve frontend bağımlılıkları değişmedi.
+- `docker compose build --pull --no-cache backend` başarılı; restore/publish adımları yeniden çalıştı. Yalnızca backend `--no-deps` ile yenilendi. Runtime ve ASP.NET Core shared framework **10.0.16**. Üç servis healthy; frontend/PostgreSQL kimlik ve StartedAt değerleri değişmedi.
+- HISTORY_DB_CHECKS, TAG_DB_CHECKS, INTERNAL_NOTES_DB_CHECKS ve WATCHLIST_DB_CHECKS birlikte etkin: mevcut API/PostgreSQL **891/891**, atlanan/başarısız kontrol yok. Smoke koşusu yeni sentetik kayıtlar bırakır; mevcut veriler silinmedi.
+- Backend readiness ve frontend HTTP 200, frontend proxy üzerinden kimliksiz API isteği beklenen 401. Git diff whitespace kontrolü başarılı.
+
+Kanıtlar Git dışındaki TestResults/nd020-* dosyalarındadır. Yeni test eklenmedi. Uzak CI yeniden çalıştırılmadı; run #28 hâlâ başarısız geçmiş koşudur. PR kapatılmadı; commit/push yapılmadı. NuGet audit, tüm işletim sistemi veya runtime güvenliğinin sertifikası değildir. Yerel host runtime 10.0.12 olarak kaldı; host SDK/runtime güvenlik bakımı ayrıca gerekir. Sistem araçları güncellenmedi. Docker ortamındaki runtime 10.0.16 ile API regresyonları doğrulandı. Gelecekteki yeni güvenlik bildirimleri için audit tekrar çalıştırılmalıdır.
