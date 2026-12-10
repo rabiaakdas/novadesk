@@ -1,16 +1,13 @@
-import { api, auth, type Role, type User, type TicketPage } from './api.ts';
+import { api, auth, SessionScopeError, type Role, type User, type TicketPage } from './api.ts';
 import { ticketListQuery, type TicketFilters } from './ticketFilters.ts';
 import type { QueryClient } from '@tanstack/react-query';
 
 export const canWatch = (role: Role | undefined) => role === 'Admin' || role === 'SupportAgent';
 const identity = (user: User | undefined) => user ? [user.tenantId, user.id, user.role].join('/') : '';
-let generation = 0;
-let previousIdentity = identity(auth.get()?.user);
-auth.subscribe(session => { const next = identity(session?.user); if (!session || next !== previousIdentity) generation++; previousIdentity = next; });
 export type WatchScope = { user: User; generation: number };
-export const watchScope = (user: User): WatchScope => ({ user, generation });
-export const isCurrentWatchScope = (scope: WatchScope) => canWatch(auth.get()?.user.role) && generation === scope.generation && identity(auth.get()?.user) === identity(scope.user);
-function requireScope(scope: WatchScope) { if (!isCurrentWatchScope(scope)) throw new Error('Oturum değişti. Takip bilgilerini yeniden yükleyin.'); }
+export const watchScope = (user: User): WatchScope => ({ user, generation: auth.scope().generation });
+export const isCurrentWatchScope = (scope: WatchScope) => canWatch(auth.get()?.user.role) && auth.scope().generation === scope.generation && identity(auth.get()?.user) === identity(scope.user);
+function requireScope(scope: WatchScope) { if (!isCurrentWatchScope(scope)) throw new SessionScopeError('Oturum değişti. Takip bilgilerini yeniden yükleyin.'); }
 const scopeKey = (scope: WatchScope) => [scope.user.tenantId, scope.user.id, scope.user.role];
 export const watchKey = (scope: WatchScope, id: string) => ['ticket-watch', ...scopeKey(scope), id];
 export const watchedListKey = (scope: WatchScope) => ['tickets', 'watched', ...scopeKey(scope)];
