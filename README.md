@@ -125,8 +125,8 @@ NovaDesk/
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── docs/
-│   ├── workdays/day-001.md, day-002.md, day-003.md, day-004.md, day-005.md, day-006.md, day-007.md
-│   ├── learning/day-001-glossary.md, day-002-glossary.md, day-003-glossary.md, day-004-glossary.md, day-005-glossary.md, day-006-glossary.md, day-007-glossary.md
+│   ├── workdays/day-001.md, day-002.md, day-003.md, day-004.md, day-005.md, day-006.md, day-007.md, day-008.md
+│   ├── learning/day-001-glossary.md, day-002-glossary.md, day-003-glossary.md, day-004-glossary.md, day-005-glossary.md, day-006-glossary.md, day-007-glossary.md, day-008-glossary.md
 │   └── mimari, domain, API, kurulum ve doğrulama belgeleri
 ├── src/
 │   ├── backend/NovaDesk.Api/
@@ -213,15 +213,19 @@ EF aracı repository manifestinden restore edilir; global araç kurulumu gerekme
 
 **4 Aralık 2026 gün sonu:** 120/120 backend, 631/631 API/PostgreSQL ve 269/269 frontend; toplam **1020/1020 otomatik test ve kontrol**, 0 başarısız/atlanan. Önceki güne göre 267 yeni kontrol vardır. Mevcut terminal çıktıları ve sonuç dosyaları incelendi; bu dokümantasyon işinde testler yeniden çalıştırılmadı. Geliştirici ND-009 için 24/24 ve genel E2E için 20/20 manuel uygulama bildirdi. Typecheck/lint/build başarılı ve 3/3 servis healthy gün içi doğrulamalardır. [PR #7](https://github.com/rabiaakdas/novadesk/pull/7), PR ve main CI başarıları uzak kayıtlardan doğrulandı; run bağlantıları ve kanıt sınırları [dördüncü gün raporunda](docs/workdays/day-004.md). CI artık HISTORY_DB_CHECKS ve TAG_DB_CHECKS gruplarını birlikte etkinleştirir.
 
-Tam yerel PostgreSQL kabul kapsamı için iki opt-in değişkeni birlikte gerekir; standart smoke komutu bu özel kontrollerin tamamını açmaz:
+Güncel tam yerel PostgreSQL kabul kapsamı için dört opt-in değişkeni birlikte gerekir; standart smoke komutu bu özel kontrollerin tamamını açmaz:
 
 ```powershell
 $env:HISTORY_DB_CHECKS = '1'
 $env:TAG_DB_CHECKS = '1'
-try { node scripts/smoke.mjs } finally { Remove-Item Env:HISTORY_DB_CHECKS; Remove-Item Env:TAG_DB_CHECKS }
+$env:INTERNAL_NOTES_DB_CHECKS = '1'
+$env:WATCHLIST_DB_CHECKS = '1'
+try { node scripts/smoke.mjs } finally { Remove-Item Env:HISTORY_DB_CHECKS, Env:TAG_DB_CHECKS, Env:INTERNAL_NOTES_DB_CHECKS, Env:WATCHLIST_DB_CHECKS }
 ```
 
 QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 kontrolü içermez; iki değişkenle 484 tamamlandı. Bu uygulama hatası değil, test yapılandırması eksikliğidir. Komut yalnızca izole NovaDesk Development ortamında kullanılmalıdır.
+
+**10 Aralık 2026 gün sonu:** 161/161 backend, 891/891 API/PostgreSQL ve 370/370 frontend = **1422 otomatik kontrol**; 34 yeni frontend regresyon testi. ND-015/020 tekrar koşuları ve önceki günün ek HTTP kontrolleri yeniden sayılmadı. **8/8 manuel kabul kullanıcı bildirimidir.** Gün içi audit direct/transitive paketlerde bilinen açık bildirmedi; backend no-cache build, EF pending model changes kontrolü ve 3/3 Docker sağlığı başarılıydı. Bu belgelemede yeniden çalıştırılmadı. PR CI #28 başarısız, düzeltme sonrası #29 ve main #30 başarılı olarak GitHub kayıtlarından doğrulandı; yerel sayılar uzak CI sayımı değildir. Kanıtlar ve sınırlar [Gün 8 raporundadır](docs/workdays/day-008.md).
 
 ## Günlük gelişim takibi
 
@@ -234,6 +238,7 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 | 005 | 07.12.2026 | Teknik borç değerlendirmesi, detay API optimizasyonu ve teslim | Tamamlandı | [Day 005 raporu](docs/workdays/day-005.md) | [Day 005 sözlüğü](docs/learning/day-005-glossary.md) |
 | 006 | 08.12.2026 | ND-012 özel notlar, güvenlik, backend/frontend ve teslim | Tamamlandı | [Day 006 raporu](docs/workdays/day-006.md) | [Day 006 sözlüğü](docs/learning/day-006-glossary.md) |
 | 007 | 09.12.2026 | ND-013 kişisel takip sistemi, oturum izolasyonu ve teslim | Tamamlandı | [Day 007 raporu](docs/workdays/day-007.md) | [Day 007 sözlüğü](docs/learning/day-007-glossary.md) |
+| 008 | 10.12.2026 | Authentication eğitimi ve concurrency analizi, session-scoped API, NuGet güvenlik düzeltmesi | Tamamlandı | [Day 008 raporu](docs/workdays/day-008.md) | [Day 008 sözlüğü](docs/learning/day-008-glossary.md) |
 
 Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçlar ve bağımsız kodlama performansı hakkında doğrulanmamış başarı iddiası yapılmaz. ND-001, ND-002, ND-004 ve ND-005 main'e merge edildi; ND-003 aynı commit üzerinde başarılı CI yeniden çalıştırmasıyla sonuçlandı. Üçüncü gün Daily Stand-up, EDU-001, ND-006, ND-007, QA-001, REV-001 ve EOD-003 tamamlandı; toplam 480 dakika tahmini simülasyon planıdır, ölçülmüş süre değildir. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
 
@@ -244,6 +249,8 @@ Dördüncü gün Stand-up, EDU-002, EDU-003, ND-008 incelemesi, ND-009, QA-002, 
 Altıncı iş günü tamamlandı. Başlangıçta iki güne planlanan ND-012, kullanıcı kararıyla aynı gün tamamlandı. Yalnızca Admin/SupportAgent erişimine açık özel notlar, müşteri görünür verileri değiştirmeden ayrı panel ve endpoint'lerde yönetilir. Yerel 145 backend + 771 API/PostgreSQL + 300 frontend = **1.216 regresyon kontrolü**; **110 yeni** kontrol, ayrıca **36 proxy HTTP** ile **1.252 otomatik** kontrol vardır. Kullanıcının bildirdiği **13/13 manuel** kabul dahil toplam **1.265** olur; sayılar code coverage değildir. PR/main CI başarıları uzak kayıtlardan ayrıca doğrulandı. Gerçek çalışma süresi üretilmedi; ayrıntılar [altıncı gün raporunda](docs/workdays/day-006.md) ve [sözlükte](docs/learning/day-006-glossary.md).
 
 Yedinci iş günü tamamlandı. Başlangıçta backend için planlanan ND-013, kullanıcı isteğiyle frontend dahil aynı gün teslim edildi. Admin/SupportAgent kişisel takip listesi, idempotent takip işlemleri ve oturum kapsamlı cache korumaları eklendi. **8 saat planlanan mesaidir**, gerçek süre ölçümü değildir. Yerel 161 backend + 891 API/PostgreSQL + 336 frontend = **1.388 regresyon kontrolü** (172 yeni); 51 proxy HTTP ve kullanıcının doğruladığı 14 manuel kontrol ile toplam **1.453** başarılı kontroldür. Tekrar koşular sayılmadı; toplam benzersiz kapsam veya code coverage değildir. Main CI #26 başarısı ayrıca doğrulandı. Ayrıntılar [Gün 7 raporunda](docs/workdays/day-007.md), kavramlar [teknik sözlükte](docs/learning/day-007-glossary.md).
+
+Sekizinci iş günü tamamlandı. EDU-004 ve ND-014 analizi ardından ND-015 ile merkezi Session Generation, güvenli API retry ve generation kapsamlı Single Flight uygulandı. Plan dışı ND-020, ilk PR CI kontrolünü durduran NuGet açıklarını yamalı sürümlerle giderdi; audit ve TreatWarningsAsErrors korundu. **8 saat planlanan süredir**, ölçülmüş çalışma zamanı değildir. Fail-closed yalnızca mevcut JavaScript bağlamını korur; cookie ve çoklu sekme yarışlarının tamamı çözülmedi. Ayrıntılar [Gün 8 raporunda](docs/workdays/day-008.md), kavramlar [sözlükte](docs/learning/day-008-glossary.md).
 
 ## Ürün backlog'u ve tamamlanan işler
 
@@ -260,6 +267,14 @@ Yedinci iş günü tamamlandı. Başlangıçta backend için planlanan ND-013, k
 | ND-009 | İşlem geçmişi filtreleme ve sayfalama. | Tamamlandı — [PR #7](https://github.com/rabiaakdas/novadesk/pull/7) |
 | ND-012 | Destek ekibine özel talep notları; backend ve frontend. | Tamamlandı — [PR #9](https://github.com/rabiaakdas/novadesk/pull/9) |
 | ND-013 | Kişisel talep takip sistemi; backend ve frontend. | Tamamlandı — [PR #10](https://github.com/rabiaakdas/novadesk/pull/10) |
+| ND-014 | Authentication concurrency teknik analizi. | Tamamlandı — B1–B4 ile R1–R4 ayrımı [Gün 8 raporunda](docs/workdays/day-008.md); analiz tüm risklerin çözümü değildir. |
+| ND-015 | Merkezi session scope ve güvenli API retry; B1/B2. | Tamamlandı — [PR #11](https://github.com/rabiaakdas/novadesk/pull/11) |
+| ND-016 | Mutation callback ve cache izolasyonu. | Açık |
+| ND-017 | Logout, rotation ve cookie yarışları. | Açık |
+| ND-018 | Çoklu sekme oturum koordinasyonu. | Açık |
+| ND-019 | Refresh hata yönetimi ve dayanıklılık. | Açık |
+| ND-020 | NuGet güvenlik açıklarının yamalanması. | Tamamlandı — [PR #11](https://github.com/rabiaakdas/novadesk/pull/11); uyarı bastırılmadı. |
+| ND-021 | Yerel .NET SDK/runtime güvenlik bakımı. | Açık |
 
 Açık bakım ve doğrulama sınırları: frontend bileşen bağımlılıklarının azaltılması, etiket adı güncellemesindeki Last Write Wins davranışı, yapılmamış tam yedek geri yükleme provası ve doğrulanmamış ekran okuyucu testleri. Sentetik kayıtlar yerel veritabanında kalır; gerçek production deployment yapılmadı. Ayrıntılar [üçüncü gün raporunda](docs/workdays/day-003.md).
 
