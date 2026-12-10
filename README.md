@@ -66,7 +66,7 @@ Son aktif Admin kaldırılamaz. Kapalı olmayan atanmış talepleri bulunan pers
 
 | Alan | Teknolojiler ve repository'deki sürüm ailesi |
 |---|---|
-| Backend | C#, .NET 10, ASP.NET Core 10.0.15, EF Core 10.0.15, Npgsql EF provider 10.0.4 |
+| Backend | C#, .NET 10, ASP.NET Core Identity 10.0.16, EF Core 10.0.16, Npgsql EF provider 10.0.4 |
 | Frontend | React 19, TypeScript 5.9, Vite 7, React Router 7, TanStack Query 5, CSS, lucide-react |
 | Veritabanı | PostgreSQL 17; EF Core Migrations |
 | Güvenlik | ASP.NET Core Identity, JWT Bearer, RBAC ve Resource-Based Authorization |

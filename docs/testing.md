@@ -196,3 +196,32 @@ Manuel kabul (otomatik DOM doğrulaması değildir):
 6. Watchlist ve özel not işlemleri; mevcut rol engelleri, normal refresh ve hata mesajlarının korunması.
 
 ND-015 Docker doğrulaması: yalnızca frontend imajı build edildi ve `docker compose up -d --no-deps --wait frontend` ile container yenilendi. Üç NovaDesk servisi healthy; backend ve PostgreSQL container kimlikleri ile StartedAt değerleri aynı kaldı. Backend readiness JSON yanıtı ve frontend HTML/yeni bundle HTTP 200 ile doğrulandı. ESLint 9.39.5 destek süresi ve esbuild 0.28.2 postinstall/allowScripts uyarıları tekrar görüldü; paket sürümleri değiştirilmedi. Gerçek tarayıcı, çoklu sekme ve Set-Cookie yarışları çalıştırılmadı.
+
+## ND-020 — NuGet güvenlik düzeltmesi (10 Aralık 2026)
+
+[PR #11](https://github.com/rabiaakdas/novadesk/pull/11), `14682c2` commit'i için [CI #28 / run 48531509364](https://github.com/rabiaakdas/novadesk/actions/runs/48531509364) log arşivinin tamamı indirildi ve incelendi. Host restore/build/test adımları başarılı; Docker backend restore NU1902 ve NU1903 nedeniyle başarısız, API smoke adımı atlanmıştı. TreatWarningsAsErrors güvenlik uyarılarını doğru biçimde hata yaptı.
+
+| Bağımlılık | Önce | Sonra | Gerekçe |
+| --- | --- | --- | --- |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.15 direct | 10.0.16 direct | CVE-2026-136581, moderate; ilk düzeltilmiş .NET 10 sürümü |
+| Microsoft.Bcl.Cryptography | 10.0.2 transitive | 10.0.16 direct override | CVE-2026-128145, high; transitive zincirde güvenli minimum sürümü seçtirmek |
+| Microsoft.EntityFrameworkCore.Design | 10.0.15 | 10.0.16 | Identity'nin gerektirdiği EF Core/Relational 10.0.16 ile tasarım zamanı uyumu |
+| dotnet-ef (yerel araç manifesti) | 10.0.15 | 10.0.16 | EF araç/runtime patch uyumu |
+
+Cryptography zinciri: JwtBearer 10.0.15 → IdentityModel.Protocols.OpenIdConnect 8.19.2 → IdentityModel.Tokens 8.19.2 → Bcl.Cryptography. IdentityModel.Tokens en az 10.0.2 talep ettiği için yalnızca Identity güncellemesi bu açığı gidermez. Direct override üst kimlik doğrulama paketlerini gereksiz güncellemeden 10.0.16'yı seçtirir. JwtBearer/OpenApi 10.0.15 ve Npgsql provider 10.0.4 korundu. Npgsql'nin EF Core aralığı `[10.0.15, 11.0.0)` olduğundan 10.0.16 uyumludur. EF Core/Abstractions/Analyzers/Relational ve Design'ın DependencyModel bağımlılığı 10.0.16'ya çözümlendi; test projesindeki Identity.Core/Stores da 10.0.16 oldu.
+
+Resmî kaynaklar: [Identity güvenlik bildirimi](https://github.com/advisories/GHSA-47j5-f64q-w7xc), [Cryptography güvenlik bildirimi](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), [Identity NuGet](https://www.nuget.org/packages/Microsoft.AspNetCore.Identity.EntityFrameworkCore/10.0.16), [Cryptography NuGet](https://www.nuget.org/packages/Microsoft.Bcl.Cryptography/10.0.16), [EF Design NuGet](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Design/10.0.16), [dotnet-ef NuGet](https://www.nuget.org/packages/dotnet-ef/10.0.16).
+
+Yerel/CI farkı: eski paketlerle `dotnet restore NovaDesk.sln --force --no-http-cache -p:NuGetAuditMode=all` yerelde aynı NU1902/NU1903 hatalarını yeniden üretti. Önceki no-op restore veya önbellekteki audit verisi güvenlik garantisi değildir. Yerel SDK 10.0.401; CI host ve başarısız Docker build SDK'sı 10.0.405. Docker SDK image digest'i CI loguyla eşleşti. Dolayısıyla fark yalnızca SDK sürümüne bağlanamaz. NuGet feed/cache/tazelik farkı olası açıklamadır; önceki başarılı host restore'un aldığı VulnerabilityInfo yanıtı ve cache içeriği loglanmadığından kesin neden bağımsız doğrulanamadı.
+
+Doğrulama sonuçları:
+
+- Güncelleme sonrası force/no-http-cache restore başarılı. `dotnet list NovaDesk.sln package --vulnerable --include-transitive --format json` iki projede de bilinen açık bildirmedi. NuGetAudit=true, NuGetAuditMode=all, NuGetAuditLevel=low ve API TreatWarningsAsErrors=true korunuyor; suppression eklenmedi.
+- Backend Release build: 0 uyarı/0 hata; mevcut xUnit **161/161**, başarısız/atlanan 0.
+- dotnet-ef 10.0.16 ile pending model changes yok; migration oluşturulmadı.
+- Mevcut frontend **370/370**, typecheck, lint ve production build başarılı; ND-015 kaynakları ve frontend bağımlılıkları değişmedi.
+- `docker compose build --pull --no-cache backend` başarılı; restore/publish adımları yeniden çalıştı. Yalnızca backend `--no-deps` ile yenilendi. Runtime ve ASP.NET Core shared framework **10.0.16**. Üç servis healthy; frontend/PostgreSQL kimlik ve StartedAt değerleri değişmedi.
+- HISTORY_DB_CHECKS, TAG_DB_CHECKS, INTERNAL_NOTES_DB_CHECKS ve WATCHLIST_DB_CHECKS birlikte etkin: mevcut API/PostgreSQL **891/891**, atlanan/başarısız kontrol yok. Smoke koşusu yeni sentetik kayıtlar bırakır; mevcut veriler silinmedi.
+- Backend readiness ve frontend HTTP 200, frontend proxy üzerinden kimliksiz API isteği beklenen 401. Git diff whitespace kontrolü başarılı.
+
+Kanıtlar Git dışındaki TestResults/nd020-* dosyalarındadır. Yeni test eklenmedi. Uzak CI yeniden çalıştırılmadı; run #28 hâlâ başarısız geçmiş koşudur. PR kapatılmadı; commit/push yapılmadı. NuGet audit, tüm işletim sistemi veya runtime güvenliğinin sertifikası değildir. Yerel host runtime 10.0.12 olarak kaldı; host SDK/runtime güvenlik bakımı ayrıca gerekir. Sistem araçları güncellenmedi. Docker ortamındaki runtime 10.0.16 ile API regresyonları doğrulandı. Gelecekteki yeni güvenlik bildirimleri için audit tekrar çalıştırılmalıdır.
