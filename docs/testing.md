@@ -225,3 +225,25 @@ Doğrulama sonuçları:
 - Backend readiness ve frontend HTTP 200, frontend proxy üzerinden kimliksiz API isteği beklenen 401. Git diff whitespace kontrolü başarılı.
 
 Kanıtlar Git dışındaki TestResults/nd020-* dosyalarındadır. Yeni test eklenmedi. Uzak CI yeniden çalıştırılmadı; run #28 hâlâ başarısız geçmiş koşudur. PR kapatılmadı; commit/push yapılmadı. NuGet audit, tüm işletim sistemi veya runtime güvenliğinin sertifikası değildir. Yerel host runtime 10.0.12 olarak kaldı; host SDK/runtime güvenlik bakımı ayrıca gerekir. Sistem araçları güncellenmedi. Docker ortamındaki runtime 10.0.16 ile API regresyonları doğrulandı. Gelecekteki yeni güvenlik bildirimleri için audit tekrar çalıştırılmalıdır.
+
+
+## ND-016 — Mutation callback ve cache izolasyonu
+
+Mevcut `auth.scope()` / `auth.isCurrent()` ve `SessionScopeError` kullanılır; yeni auth store veya generation sistemi yoktur. `useSessionMutation` kullanıcı `mutate` çağrısını yaptığında scope, benzersiz işlem kimliği, değişken kopyası ve render içindeki kaynak/callback bağlamını yakalar. `sessionMutationOptions` mutationFn öncesinde ve sonrasında scope kontrolü yapar; aynı scope API guard mekanizmasına aktarılır. Callback'ler yalnızca güncel scope için çalışır; SessionScopeError iş hatası olarak ele alınmaz. Mutation retry kapalıdır.
+
+Dokuz üretim mutation bağlantısı: CreateTicket, TicketDetailPage, UserManagement, TenantSettings, Profile, TagManagement, TicketTagsPanel, TicketInternalNotesPanel ve TicketWatchButton. TicketTagsPanel'deki eski scope hatası artık tags cache invalidation oluşturmaz; geçerli oturumdaki 409 conflict davranışı korunur. Watchlist'in kendi guard ve hedefli invalidation kontrolleri de korunur.
+
+Callback içinde await sonrasında yeni bir yan etki yapılacaksa context.check() veya context.effect() kullanılmalıdır; yardımcı keyfi callback kodunu otomatik olarak kesemez. Mevcut üretim callback'lerinde invalidation await'inden sonra yeni bir UI/cache etkisi yoktur. Yerel cleanup ortak cache veya mesaj değiştirmemelidir. Hook, cleanup'ın yalnızca sahibi olduğu aktif işlem kilidini kaldırmasına izin verir. Generation değişiminde authenticated Layout yeniden mount edilir; eski mutation error/success/pending durumları ayrıca maskelenir. Normal token refresh generation değiştirmediğinden işlemler devam eder.
+
+Doğrulama (ND-016 yerel koşusu):
+
+- Frontend: mevcut 370 + yeni 32 = **402/402**, başarısız/atlanan 0. Typecheck, ESLint ve production build başarılı.
+- Backend restore ve Release build başarılı; build 0 uyarı/0 hata. Mevcut xUnit **161/161**, başarısız/atlanan 0.
+- HISTORY_DB_CHECKS, TAG_DB_CHECKS, INTERNAL_NOTES_DB_CHECKS ve WATCHLIST_DB_CHECKS birlikte etkin: API/PostgreSQL **891/891**. Yeni backend/API testi eklenmedi. Sentetik test kayıtları yerel veritabanında kalır.
+- Yeni test dosyası npm test listesine eklendi; mevcut CI bu komutu kullanır. Uzak CI çalıştırılmadı.
+
+`sessionMutation.test.ts` gerçek QueryClient/MutationObserver, deferred Promise, kontrollü fetch ve yan etki sayaçları kullanır. Kullanıcı/tenant/rol değişimi, aynı kullanıcıyla yeniden login, başlamadan önce scope kaybı, API sonrası callback öncesi scope kaybı, callback await sınırı, cache clear/observer detach, değişken ve callback bağlamının sabitlenmesi, normal refresh, SessionScopeError ve cleanup sahipliği sınanır. Dokuz üretim bileşeninin gerçek mutation tanımları TypeScript transpilation ve mocked React hooks ile yüklenerek güncel/eski scope senaryolarında çalıştırılır; fetch sayısı, Authorization ve refresh testinde body kontrol edilir. Bu yöntem gerçek DOM, router veya React lifecycle otomasyonu değildir.
+
+Kanıtlar Git dışındaki `TestResults/nd016-*` dosyalarındadır. Tekrarlanan koşular test sayısına eklenmez. [Manuel kabul listesi](manual-ui-checklist.md#nd-016--mutation-callback-ve-cache-izolasyonu) tarayıcıda ayrıca uygulanmalıdır. ND-017 cookie/logout rotation, ND-018 cross-tab ve ND-019 refresh resilience kapsam dışıdır. İstemci scope koruması sunucuda tamamlanan işlemi geri almaz.
+
+ND-016 Docker/HTTP doğrulaması: yalnızca frontend build ve --no-deps ile yenilendi. Üç servis healthy; backend ve PostgreSQL container kimlikleri ve StartedAt değerleri değişmedi. Son frontend bundle HTTP 200 ile sunuluyor; backend readiness 200, kimliksiz frontend proxy API isteği 401. Build sırasında mevcut ESLint 9.39.5 destek süresi ve esbuild 0.28.2 postinstall/allowScripts uyarıları görüldü; bağımlılık güncellenmedi.

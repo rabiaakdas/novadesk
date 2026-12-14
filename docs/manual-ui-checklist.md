@@ -144,3 +144,17 @@ Aşağıdaki kontroller gerçek tarayıcıda uygulanmalıdır; otomatik/HTTP tes
 12. Süresi dolmuş token aynı oturumda refresh edilip watch işlemi tamamlanabilir. Eski refresh sürerken başka login yapılırsa eski refresh yeni oturumu geri almamalıdır.
 13. Takip mutation'ı yalnızca ilgili watch ve kişisel takip listelerini yeniler; Network'te gereksiz history/comments/internal-notes/dashboard sorguları tetiklenmez. Normal talep/etiket güncellemeleri takip listesindeki bilgileri yenilemeye devam eder.
 14. Klavye/focus, aria-pressed ve hata/status duyuruları kontrol edilir. Yorum, geçmiş, etiket, özel not, atama ve durum güncelleme regresyonları korunmalıdır. Ekran okuyucu ve gerçek DOM kontrolleri kullanıcı tarafından uygulanmalıdır.
+
+
+## ND-016 — Mutation callback ve cache izolasyonu
+
+Bu liste ND-016 geliştirme koşusunda gerçek tarayıcıda uygulanmadı.
+
+1. Network geciktirmesiyle talep oluşturma/düzenleme/yorum işlemini başlatın; logout ve farklı kullanıcı/tenant ile login sonrasında eski işlem yönlendirme, form temizleme veya mesaj üretmemeli.
+2. Aynı kullanıcıyla logout/login yapın; eski mutation success/error ve taslakları yeni oturuma taşınmamalı. Rol değişimi de eski bileşen durumunu temizlemeli.
+3. Etiket oluşturma/düzenleme ve talep etiket kaydını geciktirin; oturum değişince eski sonuç yeni tags/ticket cache'ini yenilememeli. Geçerli oturumdaki 409 güncel talebi getirmeli, seçimleri otomatik üzerine yazmamalı.
+4. Kullanıcı/firma yönetimi ve parola değişiminde başarılı/hatalı sonuçları deneyin; geçerli oturumdaki mesajlar ve invalidation korunmalı, eski oturumun mesajı görünmemeli.
+5. Özel not ve takip işlemlerinde hızlı çift gönderim, hata ve yeniden denemeyi deneyin. Eski işlem tamamlandığında yeni pending işlemin düğmesi erken etkinleşmemeli.
+6. Takip işlemi yalnızca ilgili watch/list sorgularını; özel not işlemi yalnızca ilgili not listelerini yenilemeli. Customer kontrolleri değişmemeli.
+7. Aynı oturumdaki normal access token refresh sırasında mutation tamamlanmalı. Network'te retry başlangıç isteğinin body ve kaynağını korumalı.
+8. Oturum değişimi sonrası yeni işlemler normal çalışmalı; eski talebe ait callback yeni talebin formunu etkilememeli. Sunucuya ulaşan önceki yazmanın geri alınmadığını dikkate alın.

@@ -1,5 +1,6 @@
+import { useSessionMutation } from './useSessionMutation';
 import { useRef, useState, useSyncExternalStore } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { auth } from './api';
 import { canWatch, invalidateWatch, isCurrentWatchScope, setWatching, watchQuery, watchScope, type WatchScope } from './watchlist';
@@ -13,11 +14,12 @@ export function TicketWatchButton({ ticketId }: { ticketId: string }) {
 function WatchButton({ scope, ticketId }: { scope: WatchScope; ticketId: string }) {
   const client = useQueryClient(); const busy = useRef(false); const [message, setMessage] = useState('');
   const result = useQuery(watchQuery(scope, ticketId));
-  const mutation = useMutation({
-    mutationFn: (watching: boolean) => setWatching(scope, ticketId, watching),
+  const mutation = useSessionMutation({
+    mutationFn: (watching: boolean, { check }) => setWatching(scope, ticketId, watching, check),
     onSuccess: () => { if (isCurrentWatchScope(scope)) setMessage('Takip tercihiniz kaydedildi.'); },
     // Also reconcile ambiguous network failures; never assume the write failed on the server.
-    onSettled: async () => { try { await invalidateWatch(client, scope, ticketId); } finally { busy.current = false; } },
+    onSettled: async () => { await invalidateWatch(client, scope, ticketId); },
+    cleanup: () => { busy.current = false; },
   });
   function submit() { if (busy.current || mutation.isPending || result.isFetching || !result.isSuccess || !isCurrentWatchScope(scope)) return; busy.current = true; setMessage(''); mutation.mutate(!result.data.isWatching); }
   return <div className="watch-control" aria-label="Kişisel takip">

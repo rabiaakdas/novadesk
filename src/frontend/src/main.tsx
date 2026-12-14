@@ -1,5 +1,5 @@
 import { canWatch } from './watchlist';
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -44,9 +44,10 @@ function Layout({ session }: { session: Session }) {
 function StaffGuard() { return canWatch(auth.get()?.user.role) ? <Outlet/> : <Navigate to="/unauthorized" replace/>; }
 function AdminGuard() { return canManageTags(auth.get()?.user.role) ? <Outlet/> : <Navigate to="/unauthorized" replace/>; }
 function App() {
+  const generation = useSyncExternalStore(auth.subscribe, () => auth.scope().generation);
   const [session, setSession] = useState<Session | null>(auth.get()); const [ready, setReady] = useState(false);
   useEffect(() => { const unsubscribe = auth.subscribe(value => { setSession(value); if (!value) queryClient.clear(); }); void refresh().catch(() => null).finally(() => setReady(true)); return unsubscribe; }, []);
   if (!ready) return <Loading/>;
-  return <Routes><Route path="/login" element={session ? <Navigate to="/" replace/> : <Login/>}/><Route element={session ? <Layout session={session}/> : <Navigate to="/login" replace/>}><Route index element={<Dashboard/>}/><Route path="tickets" element={<TicketList/>}/><Route element={<StaffGuard/>}><Route path="watched-tickets" element={<TicketList watched/>}/></Route><Route path="my-tickets" element={<TicketList mine/>}/><Route path="tickets/new" element={<CreateTicket/>}/><Route path="tickets/:id" element={<TicketDetailPage/>}/><Route path="profile" element={<Profile/>}/><Route element={<AdminGuard/>}><Route path="tags" element={<TagManagement/>}/><Route path="users" element={<UserManagement/>}/><Route path="settings" element={<TenantSettings/>}/></Route><Route path="unauthorized" element={<div className="state"><ShieldCheck size={40}/><h1>Erişim yetkiniz yok</h1><p>Bu alana erişmek için gerekli yetkiye sahip değilsiniz.</p><NavLink to="/">Genel bakışa dön</NavLink></div>}/><Route path="*" element={<div className="state"><h1>Sayfa bulunamadı</h1><NavLink to="/">Genel bakışa dön</NavLink></div>}/></Route></Routes>;
+  return <Routes><Route path="/login" element={session ? <Navigate to="/" replace/> : <Login/>}/><Route element={session ? <Layout key={generation} session={session}/> : <Navigate to="/login" replace/>}><Route index element={<Dashboard/>}/><Route path="tickets" element={<TicketList/>}/><Route element={<StaffGuard/>}><Route path="watched-tickets" element={<TicketList watched/>}/></Route><Route path="my-tickets" element={<TicketList mine/>}/><Route path="tickets/new" element={<CreateTicket/>}/><Route path="tickets/:id" element={<TicketDetailPage/>}/><Route path="profile" element={<Profile/>}/><Route element={<AdminGuard/>}><Route path="tags" element={<TagManagement/>}/><Route path="users" element={<UserManagement/>}/><Route path="settings" element={<TenantSettings/>}/></Route><Route path="unauthorized" element={<div className="state"><ShieldCheck size={40}/><h1>Erişim yetkiniz yok</h1><p>Bu alana erişmek için gerekli yetkiye sahip değilsiniz.</p><NavLink to="/">Genel bakışa dön</NavLink></div>}/><Route path="*" element={<div className="state"><h1>Sayfa bulunamadı</h1><NavLink to="/">Genel bakışa dön</NavLink></div>}/></Route></Routes>;
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><App/></BrowserRouter></QueryClientProvider></StrictMode>);

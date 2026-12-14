@@ -20,7 +20,7 @@ export function watchedTicketsQuery(scope: WatchScope, filters: TicketFilters) {
   const path = `/tickets?${params}`;
   return { queryKey: [...watchedListKey(scope), params.toString()], queryFn: () => api<TicketPage>(path, 'GET', undefined, true, () => requireScope(scope)), enabled: canWatch(scope.user.role) };
 }
-export const setWatching = (scope: WatchScope, id: string, watching: boolean) => api<void>(`/tickets/${id}/watch`, watching ? 'PUT' : 'DELETE', undefined, true, () => requireScope(scope));
+export const setWatching = (scope: WatchScope, id: string, watching: boolean, guard?: () => void) => api<void>(`/tickets/${id}/watch`, watching ? 'PUT' : 'DELETE', undefined, true, () => { requireScope(scope); guard?.(); });
 export async function invalidateWatch(client: QueryClient, scope: WatchScope, id: string) {
   if (!isCurrentWatchScope(scope)) return;
   await Promise.all([client.invalidateQueries({ queryKey: watchKey(scope, id) }), client.invalidateQueries({ queryKey: watchedListKey(scope) })]);
