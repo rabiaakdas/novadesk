@@ -1,5 +1,6 @@
+import { useSessionMutation } from './useSessionMutation';
 import { useRef, useState } from 'react';
-import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, auth, type Tag, type Ticket } from './api';
 import { ErrorState, Loading } from './main';
 import { canEditTicketTags, canManageTags, invalidateTagViews, maxTicketTags, selectTag, tagQueryKey, tagsChanged, validTagName } from './tags';
@@ -13,10 +14,10 @@ export function TagManagement() {
   const [form, setForm] = useState<{ id?: string; name: string } | null>(null);
   const [message, setMessage] = useState('');
   const result = useQuery({ queryKey: tagQueryKey, queryFn: () => api<Tag[]>('/tags'), enabled: canManageTags(auth.get()?.user.role) });
-  const mutation = useMutation({
-    mutationFn: ({ method, id, name }: { method: string; id?: string; name?: string }) => api(id ? `/tags/${id}` : '/tags', method, name === undefined ? undefined : { name: name.trim() }),
+  const mutation = useSessionMutation({
+    mutationFn: ({ method, id, name }: { method: string; id?: string; name?: string }, { request }) => request(id ? `/tags/${id}` : '/tags', method, name === undefined ? undefined : { name: name.trim() }),
     onSuccess: async (_, variables) => { setForm(null); setMessage(variables.method === 'DELETE' ? 'Etiket silindi.' : 'Etiket kaydedildi.'); await invalidateTagViews(qc, true); },
-    onSettled: () => { busy.current = false; },
+    cleanup: () => { busy.current = false; },
   });
   function submit(method: string, id?: string, name?: string) {
     if (busy.current || (name !== undefined && !validTagName(name))) return;
@@ -46,14 +47,14 @@ export function TicketTagsPanel({ ticket, tags = [] }: { ticket: Ticket; tags?: 
   const [conflict, setConflict] = useState(false); const [done, setDone] = useState(false);
   const stale = conflict || (draft !== null && draft.version !== ticket.version);
   const unknownSelection = draft?.ids.some(id => !catalog.data?.some(tag => tag.id === id)) ?? false;
-  const mutation = useMutation({
-    mutationFn: (value: TagDraft) => api<Ticket>(`/tickets/${ticket.id}/tags`, 'PUT', { tagIds: value.ids, version: value.version }),
+  const mutation = useSessionMutation({
+    mutationFn: (value: TagDraft, { request }) => request<Ticket>(`/tickets/${ticket.id}/tags`, 'PUT', { tagIds: value.ids, version: value.version }),
     onSuccess: async () => { setDraft(null); setDone(true); setConflict(false); await invalidateTagViews(qc); },
     onError: async error => {
       if (error instanceof ApiError && error.status === 409) { setConflict(true); await invalidateTagViews(qc); }
       else await qc.invalidateQueries({ queryKey: tagQueryKey });
     },
-    onSettled: () => { busy.current = false; },
+    cleanup: () => { busy.current = false; },
   });
   function start() {
     const ids = tags.map(tag => tag.id);

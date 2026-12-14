@@ -18,9 +18,9 @@ export function internalNotesQuery(user: User, ticketId: string, page: number) {
     queryFn: () => { requireAccess(user, ticketId); return api<InternalNotePage>(`/tickets/${ticketId}/internal-notes?${new URLSearchParams({ page: String(page), pageSize: String(internalNotePageSize) })}`); },
   };
 }
-export async function createInternalNote(user: User, ticketId: string, body: string) {
+export async function createInternalNote(user: User, ticketId: string, body: string, guard?: () => void) {
   requireAccess(user, ticketId);
   if (!validInternalNote(body)) throw new Error('Not 1–4000 karakter içermeli ve yalnızca boşluklardan oluşmamalıdır.');
-  return api<InternalNote>(`/tickets/${ticketId}/internal-notes`, 'POST', { body: body.trim() });
+  return api<InternalNote>(`/tickets/${ticketId}/internal-notes`, 'POST', { body: body.trim() }, true, guard);
 }
 export const invalidateInternalNotes = (client: QueryClient, user: User, ticketId: string) => client.invalidateQueries({ queryKey: internalNoteKey(user, ticketId) });

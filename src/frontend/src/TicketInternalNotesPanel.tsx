@@ -1,5 +1,6 @@
+import { useSessionMutation } from './useSessionMutation';
 import { useRef, useState, useSyncExternalStore } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { auth, date, type Ticket, type User } from './api';
 import { canReadInternalNotes, createInternalNote, internalNoteScope, internalNotesQuery, invalidateInternalNotes, validInternalNote } from './internalNotes';
 import { ErrorState, Loading } from './main';
@@ -7,16 +8,16 @@ import { ErrorState, Loading } from './main';
 export function TicketInternalNotesPanel({ ticket }: { ticket: Ticket }) {
   const session = useSyncExternalStore(auth.subscribe, auth.get);
   if (!session || !canReadInternalNotes(session.user)) return null;
-  return <InternalNotes key={[...internalNoteScope(session.user), ticket.id].join('/')} user={session.user} ticket={ticket}/>;
+  return <InternalNotes key={[auth.scope().generation, ...internalNoteScope(session.user), ticket.id].join('/')} user={session.user} ticket={ticket}/>;
 }
 function InternalNotes({ user, ticket }: { user: User; ticket: Ticket }) {
   const client = useQueryClient(); const busy = useRef(false);
   const [page, setPage] = useState(1); const [body, setBody] = useState(''); const [done, setDone] = useState(false);
   const result = useQuery(internalNotesQuery(user, ticket.id, page));
-  const mutation = useMutation({
-    mutationFn: (text: string) => createInternalNote(user, ticket.id, text),
+  const mutation = useSessionMutation({
+    mutationFn: (text: string, { check }) => createInternalNote(user, ticket.id, text, check),
     onSuccess: async () => { setBody(''); setPage(1); setDone(true); await invalidateInternalNotes(client, user, ticket.id); },
-    onSettled: () => { busy.current = false; },
+    cleanup: () => { busy.current = false; },
   });
   const pages = Math.max(1, Math.ceil((result.data?.total ?? 0) / 20));
   function submit() {
