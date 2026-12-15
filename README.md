@@ -125,8 +125,8 @@ NovaDesk/
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── docs/
-│   ├── workdays/day-001.md, day-002.md, day-003.md, day-004.md, day-005.md, day-006.md, day-007.md, day-008.md, day-009.md
-│   ├── learning/day-001-glossary.md, day-002-glossary.md, day-003-glossary.md, day-004-glossary.md, day-005-glossary.md, day-006-glossary.md, day-007-glossary.md, day-008-glossary.md, day-009-glossary.md
+│   ├── workdays/day-001.md, day-002.md, day-003.md, day-004.md, day-005.md, day-006.md, day-007.md, day-008.md, day-009.md, day-010.md
+│   ├── learning/day-001-glossary.md, day-002-glossary.md, day-003-glossary.md, day-004-glossary.md, day-005-glossary.md, day-006-glossary.md, day-007-glossary.md, day-008-glossary.md, day-009-glossary.md, day-010-glossary.md
 │   ├── weekly/week-002.md
 │   └── mimari, domain, API, kurulum ve doğrulama belgeleri
 ├── src/
@@ -230,6 +230,8 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 
 **11 Aralık 2026 QA-003:** 161/161 backend + 370/370 frontend + 891/891 API/PostgreSQL = **1422/1422 otomatik regresyon**; ayrıca 6/6 HTTP/proxy ve kullanıcının bildirdiği 15/15 manuel E2E ile **1443/1443 kontrol**. Başarısız/atlanan yok; yeni test eklenmedi. Release build 0 hata/0 uyarı; frontend typecheck/lint/build başarılı, EF model farkı yok, direct/transitive NuGet taraması bilinen açık bildirmedi. Dört DB flag'i etkin; 3/3 servis healthy, rebuild/restart yapılmadı. Sonuçlar gün içi QA-003 kanıtlarıdır; belgelemede testler tekrarlanmadı. [Kanıtlar ve sınırlar](docs/workdays/day-009.md).
 
+**14 Aralık 2026 ND-016:** 161/161 backend + 402/402 frontend + 891/891 API/PostgreSQL = **1454/1454 otomatik regresyon**, 32 yeni frontend testi, 0 başarısız/atlanan. Kullanıcının bildirdiği 10/10 manuel kabul ile toplam 1464 kontrol. Gün içi typecheck/lint/build ve 3/3 healthy sonuçları korunur; belgelemede testler tekrar çalıştırılmadı. Gerçek tarayıcıda kontrollü yarış testleri yapılmadı. [Kanıtlar ve sınırlar](docs/workdays/day-010.md).
+
 ## Günlük gelişim takibi
 
 | Gün | Tarih | Konu | Durum | Günlük rapor | Teknik sözlük |
@@ -243,6 +245,7 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 | 007 | 09.12.2026 | ND-013 kişisel takip sistemi, oturum izolasyonu ve teslim | Tamamlandı | [Day 007 raporu](docs/workdays/day-007.md) | [Day 007 sözlüğü](docs/learning/day-007-glossary.md) |
 | 008 | 10.12.2026 | Authentication eğitimi ve concurrency analizi, session-scoped API, NuGet güvenlik düzeltmesi | Tamamlandı | [Day 008 raporu](docs/workdays/day-008.md) | [Day 008 sözlüğü](docs/learning/day-008-glossary.md) |
 | 009 | 11.12.2026 | QA-003 genel regresyon, manuel E2E ve ikinci hafta kapanışı | Tamamlandı | [Day 009 raporu](docs/workdays/day-009.md) | [Day 009 sözlüğü](docs/learning/day-009-glossary.md) |
+| 010 | 14.12.2026 | Üçüncü hafta başlangıcı, ND-021 güvenlik analizi ve ND-016 mutation izolasyonu | Tamamlandı | [Day 010 raporu](docs/workdays/day-010.md) | [Day 010 sözlüğü](docs/learning/day-010-glossary.md) |
 
 Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçlar ve bağımsız kodlama performansı hakkında doğrulanmamış başarı iddiası yapılmaz. ND-001, ND-002, ND-004 ve ND-005 main'e merge edildi; ND-003 aynı commit üzerinde başarılı CI yeniden çalıştırmasıyla sonuçlandı. Üçüncü gün Daily Stand-up, EDU-001, ND-006, ND-007, QA-001, REV-001 ve EOD-003 tamamlandı; toplam 480 dakika tahmini simülasyon planıdır, ölçülmüş süre değildir. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
 
@@ -257,6 +260,8 @@ Yedinci iş günü tamamlandı. Başlangıçta backend için planlanan ND-013, k
 Sekizinci iş günü tamamlandı. EDU-004 ve ND-014 analizi ardından ND-015 ile merkezi Session Generation, güvenli API retry ve generation kapsamlı Single Flight uygulandı. Plan dışı ND-020, ilk PR CI kontrolünü durduran NuGet açıklarını yamalı sürümlerle giderdi; audit ve TreatWarningsAsErrors korundu. **8 saat planlanan süredir**, ölçülmüş çalışma zamanı değildir. Fail-closed yalnızca mevcut JavaScript bağlamını korur; cookie ve çoklu sekme yarışlarının tamamı çözülmedi. Ayrıntılar [Gün 8 raporunda](docs/workdays/day-008.md), kavramlar [sözlükte](docs/learning/day-008-glossary.md).
 
 Dokuzuncu iş günü ve **ikinci çalışma haftası tamamlandı**. [Hafta 002 raporu](docs/weekly/week-002.md), 7–11 Aralık döneminin teslimlerini, test gelişimini, kişisel değerlendirmeyi ve üçüncü hafta taslağını içerir. Beş gün için **40 saat planlandı**, gerçek süre ölçülmedi. Day 004 referansına göre otomatik regresyon sayısı 402 (%39,4) arttı; haftalık manuel uygulama 60/60 kullanıcı bildirimidir. Tekrar koşular yeni test, bu oran code coverage artışı değildir. Haftalık belgeler `docs/weekly/week-NNN.md` altında sürdürülecektir.
+
+Üçüncü hafta başladı ve **onuncu iş günü tamamlandı**. Başlangıçta azaltılan iş yükü normal çalışma planına döndürüldü; 8 saat planlanan mesaidir, gerçek süre üretilmedi. ND-016 PR #12 ile tamamlandı; ND-021 güvenlik analizi tamamlandı ancak yerel SDK/runtime bakımı uygulanmadı. [Gün 10 raporu](docs/workdays/day-010.md) ve [teknik sözlük](docs/learning/day-010-glossary.md) kanıtları ve sınırları içerir.
 
 ## Ürün backlog'u ve tamamlanan işler
 
@@ -277,12 +282,12 @@ Dokuzuncu iş günü ve **ikinci çalışma haftası tamamlandı**. [Hafta 002 r
 | ND-013 | Kişisel talep takip sistemi; backend ve frontend. | Tamamlandı — [PR #10](https://github.com/rabiaakdas/novadesk/pull/10) |
 | ND-014 | Authentication concurrency teknik analizi. | Tamamlandı — B1–B4 ile R1–R4 ayrımı [Gün 8 raporunda](docs/workdays/day-008.md); analiz tüm risklerin çözümü değildir. |
 | ND-015 | Merkezi session scope ve güvenli API retry; B1/B2. | Tamamlandı — [PR #11](https://github.com/rabiaakdas/novadesk/pull/11) |
-| ND-016 | Mutation callback ve cache izolasyonu. | Açık |
+| ND-016 | Mutation callback ve cache izolasyonu. | Tamamlandı — [PR #12](https://github.com/rabiaakdas/novadesk/pull/12); dokuz mutation korundu. |
 | ND-017 | Logout, rotation ve cookie yarışları. | Açık |
 | ND-018 | Çoklu sekme oturum koordinasyonu. | Açık |
 | ND-019 | Refresh hata yönetimi ve dayanıklılık. | Açık |
 | ND-020 | NuGet güvenlik açıklarının yamalanması. | Tamamlandı — [PR #11](https://github.com/rabiaakdas/novadesk/pull/11); uyarı bastırılmadı. |
-| ND-021 | Yerel .NET SDK/runtime güvenlik bakımı. | Açık |
+| ND-021 | Yerel .NET SDK/runtime güvenlik bakımı. | Analiz tamamlandı; kurulum/güncelleme uygulanmadı, bakım açık. [Gün 10](docs/workdays/day-010.md) |
 | EDU-004 | Authentication, session ve cache eğitimi. | Tamamlandı — [Gün 8](docs/workdays/day-008.md); bağımsız yeterlilik ölçümü değildir. |
 | QA-003 | Haftalık genel regresyon. | Tamamlandı — [Gün 9](docs/workdays/day-009.md); açık riskler kapanmadı. |
 
@@ -294,7 +299,7 @@ ND-011 ile detay ekranı `includeHistory=false` kullanır; varsayılan API geçm
 
 ## Gelecek geliştirmeler
 
-14–18 Aralık üçüncü hafta taslağı: Day 010 ND-021/ND-016, Day 011 ND-017, Day 012 ND-018, Day 013 ND-019, Day 014 haftalık regresyon/değerlendirme. **Kesinleşmiş plan değildir**; ilk haftadaki yoğunluğa dönüş hafta sonunda değerlendirilecek. Ayrıntılar [hafta raporundadır](docs/weekly/week-002.md). Bu görevler henüz başlatılmadı.
+Üçüncü haftanın ilk gününde ND-021 analizi ve ND-016 geliştirmesi tamamlandı; normal çalışma planına dönüldü. Sonraki iş günü ND-017 Logout ve Cookie Rotation hedefleniyor. ND-018, ND-019 ve uygulanmamış yerel .NET güvenlik bakımı açıktır. Day 012–014 için çoklu sekme, refresh dayanıklılığı ve haftalık regresyon dağılımı taslak olarak korunur; kesin teslim taahhüdü değildir. Önceki plan [hafta raporunda](docs/weekly/week-002.md), güncel durum [Gün 10 raporundadır](docs/workdays/day-010.md).
 
 Ürün ilerleyen iş günlerinde gereksinimler, backlog görevleri, testler ve mentor değerlendirmeleri doğrultusunda geliştirilecektir. Bağımsız teknik değerlendirme, uygulamalı geliştirme ve teknik iletişim çalışmaları bu sürecin parçasıdır. Henüz kesinleşmeyen özellikler için teslim tarihi veya kapsam taahhüdü verilmez; açık maddelerin çözümleri bu belgede hazırlanmaz.
 
