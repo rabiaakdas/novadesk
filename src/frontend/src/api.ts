@@ -47,8 +47,110 @@ export class SessionScopeError extends ApiError {
 export function requireSessionScope(scope: SessionScope) {
   if (!auth.isCurrent(scope)) throw new SessionScopeError();
 }
+export type AuthTransition = Readonly<{ phase: 'idle' | 'login' | 'logout' | 'blocked'; error: Error | null }>;
+let transition: AuthTransition = { phase: 'idle', error: null };
+const transitionListeners = new Set<() => void>();
+type AuthOperation = { kind: 'login' | 'logout'; scope: SessionScope; promise: Promise<void> };
+let authOperation: AuthOperation | null = null;
+function transitionTo(phase: AuthTransition['phase'], error: Error | null = null) {
+  transition = { phase, error }; transitionListeners.forEach(fn => fn());
+}
+export const authTransitions = {
+  get: () => transition,
+  subscribe: (fn: () => void) => { transitionListeners.add(fn); return () => { transitionListeners.delete(fn); }; },
+};
+function requireIdleTransition() {
+  if (authOperation || transition.phase === 'blocked') throw new SessionScopeError('Oturum geçişi tamamlanmadı. Güvenli çıkışı yeniden deneyin.');
+}
+function owns(operation: AuthOperation) { return authOperation === operation && auth.isCurrent(operation.scope); }
+function checkOperation(operation: AuthOperation) { if (!owns(operation)) throw new SessionScopeError(); }
+export const AUTH_TRANSITION_TIMEOUT_MS = 30000;
+function logoutFailure(status: number) {
+  const reason = status === 401 ? 'Oturum iptal kanıtı geçersiz veya eksik.'
+    : status === 403 ? 'İsteğin kaynağına izin verilmedi.'
+    : status === 429 ? 'Çok fazla istek gönderildi. Bir süre bekleyin.'
+    : status >= 500 ? 'Sunucu işlemi tamamlayamadı.' : 'Beklenen çıkış onayı alınamadı.';
+  return new ApiError(`${reason} Çıkış doğrulanmadı (HTTP ${status}). Güvenli çıkışı yeniden deneyin; sorun sürerse yöneticinize başvurun.`, status);
+}
+async function transitionRequest(operation: AuthOperation, body?: unknown) {
+  checkOperation(operation);
+  const response = await fetch(`/api/auth/${operation.kind}`, {
+    method: 'POST', credentials: 'include',
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  checkOperation(operation);
+  if (operation.kind === 'logout') {
+    if (response.status !== 204) throw logoutFailure(response.status);
+    return null;
+  }
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null); checkOperation(operation);
+    throw new ApiError(problem?.title ?? 'Giriş yapılamadı.', response.status);
+  }
+  const value: Session = await response.json(); checkOperation(operation); return value;
+}
+function startAuthTransition(kind: AuthOperation['kind'], body?: unknown): Promise<void> {
+  if (authOperation) {
+    if (kind === 'logout' && authOperation.kind === kind && owns(authOperation)) return authOperation.promise;
+    return Promise.reject(new SessionScopeError('Devam eden oturum işlemini bekleyin.'));
+  }
+  if (kind === 'login' && (transition.phase === 'blocked' || refreshCookieUncertain))
+    return Promise.reject(new SessionScopeError('Önce güvenli çıkışı tamamlayın. Önceki oturumun iptali doğrulanamadı.'));
+  const previousRefresh = refreshFlight?.promise;
+  const payload = body === undefined ? undefined : structuredClone(body);
+  // Invalidates outstanding API/mutation callbacks, including same-user relogin.
+  generation++;
+  const operation: AuthOperation = { kind, scope: auth.scope(), promise: Promise.resolve() };
+  authOperation = operation;
+  const timer = setTimeout(() => {
+    if (owns(operation)) transitionTo(kind, new Error('Oturum işlemi zaman aşımı sınırını aştı. Önceki isteğin tamamlanması bekleniyor; yeni giriş ve korumalı işlemler kapalı. Sunucudaki iptal henüz doğrulanmadı.'));
+  }, AUTH_TRANSITION_TIMEOUT_MS);
+  operation.promise = Promise.resolve().then(async () => {
+    // Do not abort or race this wait: fetch cancellation cannot undo Set-Cookie.
+    if (previousRefresh) await previousRefresh.catch(() => null);
+    checkOperation(operation);
+    if (kind === 'login' && refreshCookieUncertain) throw new Error('Önceki cookie işleminin sonucu belirsiz.');
+    const result = await transitionRequest(operation, payload);
+    checkOperation(operation);
+    refreshCookieUncertain = false;
+    // All ownership cleanup precedes publication; there is no trailing UI callback.
+    authOperation = null;
+    transition = { phase: 'idle', error: null };
+    generation++; publish(result);
+    transitionListeners.forEach(fn => fn());
+  }).catch(error => {
+    if (owns(operation)) {
+      const uncertain = !(error instanceof ApiError);
+      if (uncertain) refreshCookieUncertain = true;
+      const failure = error instanceof ApiError ? error : new Error(
+        `${error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError') ? 'İşlem zaman aşımına uğradı.' : 'Bağlantı sonucu doğrulanamadı.'} Sunucudaki iptal kesin değildir. Güvenli çıkışı yeniden deneyin.`);
+      transitionTo(kind === 'logout' || uncertain ? 'blocked' : 'idle', failure);
+    }
+    throw error;
+  }).finally(() => {
+    clearTimeout(timer);
+    if (authOperation === operation) {
+      authOperation = null;
+      if (!auth.isCurrent(operation.scope)) transitionTo('idle');
+    }
+  });
+  transitionTo(kind);
+  publish(session);
+  return operation.promise;
+}
+export const loginSession = (body: unknown) => startAuthTransition('login', body);
+export const logoutSession = () => startAuthTransition('logout');
+// Used by the application and tested with a real QueryClient. Normal refresh keeps the cache.
+export function subscribeSessionCache(clear: () => void) {
+  let observedGeneration = generation;
+  return auth.subscribe(() => {
+    if (generation !== observedGeneration) { observedGeneration = generation; clear(); }
+  });
+}
 export const retryQuery = (failureCount: number, error: Error) => !(error instanceof SessionScopeError) && failureCount < 1;
 export async function refresh(scope: SessionScope = auth.scope()): Promise<Session | null> {
+  requireIdleTransition();
   requireSessionScope(scope);
   if (refreshCookieUncertain || (refreshFlight && refreshFlight.scope.generation !== scope.generation)) {
     throw new SessionScopeError('Oturum yenileme sırası doğrulanamadı. Önceki yenileme tamamlandıktan sonra çıkış yapıp yeniden giriş yapın.');
@@ -75,6 +177,7 @@ export async function refresh(scope: SessionScope = auth.scope()): Promise<Sessi
     return value;
   }).catch(error => {
     if (error instanceof SessionScopeError) throw error;
+    if (authOperation) refreshCookieUncertain = true;
     requireSessionScope(scope);
     endSession(); // Preserve the existing refresh network-error policy.
     return null;
@@ -82,9 +185,10 @@ export async function refresh(scope: SessionScope = auth.scope()): Promise<Sessi
   return flight.promise;
 }
 export async function api<T>(path: string, method = 'GET', body?: unknown, retry = true, guard?: () => void): Promise<T> {
-  const authTransition = ['/auth/login', '/auth/logout', '/auth/refresh'].includes(path);
-  const scope = authTransition ? undefined : auth.scope();
-  const check = () => { if (scope) requireSessionScope(scope); guard?.(); };
+  if (['/auth/login', '/auth/logout', '/auth/refresh'].includes(path))
+    throw new SessionScopeError('Oturum işlemi için merkezi loginSession, logoutSession veya refresh kullanın.');
+  const scope = auth.scope();
+  const check = () => { requireIdleTransition(); requireSessionScope(scope); guard?.(); };
   async function send(canRetry: boolean): Promise<T> {
     check();
     const token = session?.accessToken;
