@@ -276,3 +276,28 @@ Normal liste URL'leri değişmez; takip modunda `watched=true`, mevcut `mine=fal
 TicketWatchButton, `['ticket-watch',tenantId,userId,role,ticketId]` anahtarını kullanır. GET tamamlanmadan PUT/DELETE düğmesi gösterilmez; hata false kabul edilmez. GET hatasında tekrar deneme vardır. Kapalı talepte de çalışır, Version veya body göndermez. useRef ve mutation pending/fetching durumları tekrar gönderimi engeller. Optimistic update yapılmaz; mutation tamamlanınca (ağ hatasında da) durum yeniden sorgulanır. Yalnızca o kullanıcının ilgili watch durumu ve takip listeleri invalidate edilir; dashboard/history/comments/internal notes tetiklenmez.
 
 Watch yardımcıları her API çağrısında ve sonuç işlenirken güncel kullanıcı/tenant/rol ile oturum neslini doğrular. Logout–aynı kullanıcıyla yeniden login de eski kapsamı geçersiz kılar. Geciken callback yeni oturum sorgularını invalidate etmez. API istemcisindeki isteğe bağlı guard mevcut tüketicileri değiştirmeden bu kontrolü sağlar. Refresh başladığı andaki oturum değişmişse refresh sonucu auth store'a yazılmaz; normal aynı kapsamlı refresh çalışmaya devam eder. Sunucuya önceden ulaşmış mutation geri alınmaz; sonuç eski kapsamda kalır. Yeni bir HTTP istemcisi, storage veya bağımlılık eklenmedi.
+
+
+## ND-017 — Logout ve refresh rotation güvenliği
+
+Endpoint yolları ve login/refresh JSON response'u korunur. Yeni `nd_logout` cookie yalnızca logout yetkisi veren imzalı credential'dır; access token veya refresh token değildir. İstemci cookie içeriklerini okumamalı veya token olarak göndermemelidir. `credentials: include` mevcut davranıştır.
+
+| İşlem | Cookie ve HTTP davranışı |
+|---|---|
+| Login | DB kaydı başarılı olduktan sonra `nd_refresh` ve `nd_logout` oluşturulur. |
+| Refresh | Aktif session, süre, kullanıcı/tenant aktifliği, SecurityStamp, mevcut refresh hash ve Version doğrulanır. Koşullu yazma kaybedilirse 401; yeni Set-Cookie yoktur. Başarıda yalnızca refresh cookie yenilenir. |
+| Legacy refresh | Logout cookie yoksa geçerli refresh ile yenileme sırasında logout credential eklenir. Var olan bozuk veya farklı kimliğe ait logout cookie için fallback yapılmaz; 401 döner. |
+| Logout | İmzalı logout credential ile session/user/tenant/expiration eşleşmesi zorunlu. Refresh varsa aynı session ile tutarlı olmalıdır. Başarılı ve tekrarlanan geçerli iptal 204; iki cookie doğru path ile silinir. |
+| Legacy logout | Logout credential yokken mevcut hash'i eşleşen refresh cookie desteklenir. Rotation'dan sonra artık eşleşmeyen legacy cookie için iptal garantisi yoktur: 401 döner. |
+| Eksik/geçersiz kanıt | 401; başka session'a fallback veya cookie değişikliği yok. Cookie bulunmaması da revocation başarısı sayılmaz. |
+| Origin | Mevcut izin verilen Origin kontrolü korunur; güvenilmeyen Origin 403. |
+
+Her iki cookie `HttpOnly`, `SameSite=Strict`, `/api/auth` path ve Production'da `Secure` kullanır. Expiration mevcut yedi günlük mutlak session bitişidir; refresh bunu uzatmaz. Logout credential olmadan eski access token veya salt session ID logout yetkisi değildir. Access token süresi dolsa da geçerli logout credential çalışır.
+
+Yeni refresh değeri `sessionId(N-format).randomSecret` biçimindedir. Tam değerin SHA-256 hash'i saklanır. Önek yalnızca iki cookie'nin session tutarlılığını denetler; yetki kanıtı değildir. Başka session'a ait güncel veya yeni biçimli stale refresh ile logout credential birlikte geldiğinde 401 döner. Eski biçimli, artık DB'de eşleşmeyen opaque cookie'nin hangi session'a ait olduğu belirlenemediğinden güvenli reddetme uygulanır. Yalnızca geçerli logout credential sunulması desteklenir.
+
+Logout credential JWT: HS256, mevcut issuer, access token'dan farklı `aud=<Jwt:Audience>:logout`, `typ=novadesk-logout+jwt`, `purpose=novadesk.session.logout.v1`; `sid`, `uid`, `tid`, `exp` taşır. İmza, algoritma, type, audience, issuer, süre (clock skew=0) ve DB kimlik/expiration eşleşmesi doğrulanır. Payload şifreli değildir; credential loglanmamalıdır. Bearer API doğrulaması farklı audience nedeniyle credential'ı reddeder; refresh hash eşleşmesi de sağlanmaz.
+
+Anahtar mevcut `Jwt:Key` secret yapılandırmasıdır. Yeni Data Protection key ring/volume eklenmedi. Container restart ve çoklu instance için aynı issuer/audience/key sağlanmalıdır; mevcut .env kalıcılığı korunur. Anahtar değişirse eski logout credential doğrulanmaz; bilinçli olarak geçerli refresh'e fallback yapılmaz. Anahtar rotasyonu/grace-key yönetimi eklenmedi; yeniden login gerekebilir. Testte ayrı servis instance'ları aynı anahtarla doğrulandı, gerçek çoklu instance deployment yapılmadı.
+
+Frontend aşaması: 204 sunucu taraflı iptal onayıdır; 401/403/ağ hatasını başarılı logout gibi göstermeyin. Legacy stale-cookie için yeniden giriş/toparlanma akışı gerekir. Login/refresh/logout response sıralaması, eski logout callback'i ve cookie yarışları frontend aşamasında koordine edilmelidir. Backend yazması başarılı olduktan sonra gecikmiş refresh yanıtı gelebilir; o arada iptal edilen session'ın access/refresh credential'ları kullanılamaz. HTTP yanıt sıralaması DB atomikliğiyle garanti edilmez.

@@ -1,3 +1,4 @@
+import { checkAuthRotation } from './auth-rotation.mjs';
 import { checkWatchlist } from './watchlist.mjs';
 import { checkInternalNotes } from './internal-notes.mjs';
 import { checkDetailOptimization } from './detail-optimization.mjs';
@@ -24,7 +25,7 @@ async function login(tenant, alias) {
 }
 async function getTicket(id, session) { const result = await call(`/api/tickets/${id}`, { session }); check('ticket detail', result.status); return result.data.ticket; }
 try {
-  if (process.env.CI) assert.ok(process.env.HISTORY_DB_CHECKS === '1' && process.env.TAG_DB_CHECKS === '1' && process.env.INTERNAL_NOTES_DB_CHECKS === '1' && process.env.WATCHLIST_DB_CHECKS === '1', 'CI requires HISTORY_DB_CHECKS=1, TAG_DB_CHECKS=1 and INTERNAL_NOTES_DB_CHECKS=1, WATCHLIST_DB_CHECKS=1');
+  if (process.env.CI) assert.ok(process.env.HISTORY_DB_CHECKS === '1' && process.env.TAG_DB_CHECKS === '1' && process.env.INTERNAL_NOTES_DB_CHECKS === '1' && process.env.WATCHLIST_DB_CHECKS === '1' && process.env.AUTH_DB_CHECKS === '1', 'CI requires HISTORY_DB_CHECKS=1, TAG_DB_CHECKS=1 and INTERNAL_NOTES_DB_CHECKS=1, WATCHLIST_DB_CHECKS=1, AUTH_DB_CHECKS=1');
   check('liveness', (await call('/health/live')).status);
   check('database readiness', (await call('/health/ready')).status);
   check('anonymous access denied', (await call('/api/tickets')).status, 401);
@@ -105,6 +106,7 @@ try {
   check('tampered JWT rejected', (await call('/api/tickets', { session: { accessToken: adminA.accessToken.slice(0, -8) + 'invalidX' } })).status, 401);
   const foreignUserIds = (await call('/api/users', { session: adminB })).data.map(u => u.id);
   check('admin user list tenant scoped', (await call('/api/users', { session: adminA })).data.every(u => !foreignUserIds.includes(u.id)), true);
+  await checkAuthRotation({check,password,base,env});
   console.log(`\n${results.length} checks passed.`);
 } catch (error) { console.error(error); results.push({ name: error.message, passed: false }); process.exitCode = 1; }
 finally { fs.mkdirSync('TestResults', { recursive: true }); fs.writeFileSync('TestResults/smoke.json', JSON.stringify({ at: new Date().toISOString(), base, results }, null, 2)); }

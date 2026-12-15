@@ -247,3 +247,25 @@ Doğrulama (ND-016 yerel koşusu):
 Kanıtlar Git dışındaki `TestResults/nd016-*` dosyalarındadır. Tekrarlanan koşular test sayısına eklenmez. [Manuel kabul listesi](manual-ui-checklist.md#nd-016--mutation-callback-ve-cache-izolasyonu) tarayıcıda ayrıca uygulanmalıdır. ND-017 cookie/logout rotation, ND-018 cross-tab ve ND-019 refresh resilience kapsam dışıdır. İstemci scope koruması sunucuda tamamlanan işlemi geri almaz.
 
 ND-016 Docker/HTTP doğrulaması: yalnızca frontend build ve --no-deps ile yenilendi. Üç servis healthy; backend ve PostgreSQL container kimlikleri ve StartedAt değerleri değişmedi. Son frontend bundle HTTP 200 ile sunuluyor; backend readiness 200, kimliksiz frontend proxy API isteği 401. Build sırasında mevcut ESLint 9.39.5 destek süresi ve esbuild 0.28.2 postinstall/allowScripts uyarıları görüldü; bağımlılık güncellenmedi.
+
+
+## ND-017 — Logout credential ve atomik rotation regresyonları
+
+`LogoutCredentialTests.cs` imza/key uyumu, expiry, SessionId/UserId/TenantId bağlama, audience/issuer/type/purpose ayrımı, bozuk kanıt, sabit credential ve Development/Production cookie seçeneklerini sınar. Test secret'ları yalnızca sentetiktir; gerçek anahtar kaynak koduna yazılmaz.
+
+`scripts/auth-rotation.mjs`, mevcut smoke paketinin sonunda çalışır. `AUTH_DB_CHECKS=1` yeni zorunlu CI grubudur; HISTORY_DB_CHECKS, TAG_DB_CHECKS, INTERNAL_NOTES_DB_CHECKS ve WATCHLIST_DB_CHECKS korunur. CI başlangıç assertion'ı beş flag'den biri eksikse başarısız olur. Yerelde yeni flag yoksa açık SKIP mesajı verilir; tam doğrulama için beşi de 1 olmalıdır.
+
+Gerçek HTTP/PostgreSQL senaryoları: normal login/refresh/logout, eski refresh ile yeni proof üzerinden iptal, eski/yeni access reddi, proof'un refresh/API yerine kullanılamaması, expired access ile logout, sahte ID/bozuk/expired/wrong-purpose proof, kullanıcı/tenant uyumsuzluğu, iki cihaz ve farklı cookie eşleşmesi, legacy geçiş, tekrar logout, Origin reddi, iki cookie'nin set/delete seçenekleri ve başarısız refresh'te Set-Cookie yokluğu.
+
+Concurrency testleri session satırını ayrı psql transaction'ında kilitler. pg_stat_activity üzerinde iki UPDATE'in kilitte beklemesi doğrulanır; sonra kilit bırakılır. Refresh-first, logout-first, iki logout ve iki refresh sıraları deterministiktir. Yarış sırası için rastgele sleep kullanılmaz. Auth rate limit gevşetilmez; test grubu ve istek bütçeleri arasında 61 saniyelik rate-limit pencere beklemesi vardır. Bu süre concurrency kanıtı olarak kullanılmaz ve CI süresini uzatır.
+
+Testler yalnızca yeni login session kayıtlarını doğrudan değiştirir; legacy fixture için yeni session'ın hash'i eski opaque biçime dönüştürülür. Finally bloğu yalnızca bu fixture session'larını iptal eder. Önceden mevcut session'lar topluca iptal edilmez; önceki smoke grubunun sentetik ürün kayıtları DB'de kalır. Test anahtarı .env/CI secret yapılandırmasından bellekte okunur; loglanmaz.
+
+Gerçek tarayıcı cookie uygulama sırası, çoklu instance deployment, TLS altında tarayıcı cookie testi ve frontend logout callback düzeltmesi bu backend testlerinin kapsamı değildir. Unit testte ayrı service instance'larıyla aynı anahtarın doğrulanması gerçek container restart testi sayılmaz. Frontend mevcut regresyonları çalıştırılır; frontend kaynakları değiştirilmez.
+
+
+ND-017 doğrulama sonuçları (15 Aralık 2026): backend restore ve Release build başarılı, 0 hata/0 uyarı. xUnit **182/182** (161 mevcut + 21 yeni), frontend **402/402** (yeni frontend testi yok), API/PostgreSQL **953/953** (891 mevcut + 62 yeni). Başarısız/atlanan kontrol 0; toplam 1537 otomatik test/kontrol, 83 yeni. Frontend typecheck, lint ve production build başarılı. EF pending model changes yok; migration eklenmedi. Kanıtlar Git dışındaki TestResults/nd017-* ve smoke.json dosyalarındadır; tekrar koşular yeni test sayılmaz.
+
+PostgreSQL sıralama sonuçları: refresh-first 200/204 ve geç yanıtın access/refresh token'ları 401; logout-first 204/401, refresh Set-Cookie yok; iki logout 204/204; iki refresh 200/401, kaybeden Set-Cookie yok. Ayrıca eski refresh + geçerli logout proof + expired access kombinasyonu 204; eski/yeni access ve refresh reddi, ikinci cihaz session'ının korunması doğrulandı. Bu HTTP kontrolleri gerçek tarayıcı cookie sıralaması değildir.
+
+Yalnızca backend Docker imajı build edildi ve --no-deps ile yenilendi; 3/3 servis healthy. Frontend ve PostgreSQL container kimlikleri ve StartedAt değerleri değişmedi. Uzak CI çalıştırılmadı; yeni grup mevcut workflow'a dahil edildi. Yerel SDK/runtime bakımı bu görevde yapılmadı. Git diff whitespace kontrolü geçti; Git'in smoke.mjs için LF/CRLF dönüşüm bildirimi bir test hatası değildir.
