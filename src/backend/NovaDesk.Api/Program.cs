@@ -38,7 +38,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     }};
 });
 builder.Services.AddAuthorization(o => o.AddPolicy("TicketAccess", p => p.AddRequirements(new TicketAccessRequirement())));
-builder.Services.AddScoped<IAuthorizationHandler, TicketAccessHandler>(); builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<IAuthorizationHandler, TicketAccessHandler>(); builder.Services.AddScoped<TokenService>(); builder.Services.AddScoped<LogoutCredentialService>();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>(); builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();

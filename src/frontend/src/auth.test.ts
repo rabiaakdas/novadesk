@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { QueryClient } from '@tanstack/react-query';
-import { api, auth, refresh, retryQuery, ApiError, SessionScopeError, type Session, type User } from './api.ts';
+import { api, auth, loginSession, refresh, retryQuery, ApiError, SessionScopeError, type Session, type User } from './api.ts';
 import { createInternalNote } from './internalNotes.ts';
 import { isCurrentWatchScope, watchScope } from './watchlist.ts';
 
@@ -120,7 +120,7 @@ test('204 and ProblemDetails remain compatible', async () => {
 });
 
 test('auth login remains explicit and never triggers 401 refresh', async () => {
-  auth.set(null); const calls = stub(() => expired()); await assert.rejects(api('/auth/login', 'POST', { email: 'test@example.test' }), error => error instanceof ApiError && !(error instanceof SessionScopeError) && error.status === 401); assert.equal(calls.length, 1); assert.equal(calls[0].body, '{"email":"test@example.test"}');
+  auth.set(null); const calls = stub(() => expired()); await assert.rejects(loginSession({ email: 'test@example.test' }), error => error instanceof ApiError && !(error instanceof SessionScopeError) && error.status === 401); assert.equal(calls.length, 1); assert.equal(calls[0].body, '{"email":"test@example.test"}');
 });
 
 test('guard callback prevents fetch and still runs after JSON parsing', async () => {
