@@ -301,3 +301,11 @@ Logout credential JWT: HS256, mevcut issuer, access token'dan farklı `aud=<Jwt:
 Anahtar mevcut `Jwt:Key` secret yapılandırmasıdır. Yeni Data Protection key ring/volume eklenmedi. Container restart ve çoklu instance için aynı issuer/audience/key sağlanmalıdır; mevcut .env kalıcılığı korunur. Anahtar değişirse eski logout credential doğrulanmaz; bilinçli olarak geçerli refresh'e fallback yapılmaz. Anahtar rotasyonu/grace-key yönetimi eklenmedi; yeniden login gerekebilir. Testte ayrı servis instance'ları aynı anahtarla doğrulandı, gerçek çoklu instance deployment yapılmadı.
 
 Frontend aşaması: 204 sunucu taraflı iptal onayıdır; 401/403/ağ hatasını başarılı logout gibi göstermeyin. Legacy stale-cookie için yeniden giriş/toparlanma akışı gerekir. Login/refresh/logout response sıralaması, eski logout callback'i ve cookie yarışları frontend aşamasında koordine edilmelidir. Backend yazması başarılı olduktan sonra gecikmiş refresh yanıtı gelebilir; o arada iptal edilen session'ın access/refresh credential'ları kullanılamaz. HTTP yanıt sıralaması DB atomikliğiyle garanti edilmez.
+
+### ND-017 frontend tüketimi
+
+Frontend login/logout işlemleri `loginSession` / `logoutSession` üzerinden, refresh ise mevcut `refresh` fonksiyonu üzerinden koordine edilir. Endpoint ve JSON sözleşmeleri değişmemiştir. Logout body/Bearer gerektirmez; tarayıcı iki HttpOnly cookie'yi `credentials: include` ile taşır.
+
+Yalnızca **204** doğrulanmış çıkış kabul edilir. 401 (kanıt eksik/geçersiz), 403 (Origin), 429 (istek sınırı), 500+ (sunucu hatası) ve beklenmeyen diğer status'lar ayrı Türkçe gerekçeyle gösterilir. Network/timeout iptal onayı sayılmaz. Başarısız logout sonrasında yeni korumalı istekler, refresh ve login engellenir; tamamlanan transport sonrasında güvenli çıkış tekrar denenebilir. Kalıcı kanıt/Origin hatasında yöneticiden destek istenir. Bu koruma frontend yetkilendirmesinin backend kontrollerinin yerini aldığı anlamına gelmez.
+
+30 saniye tamamlanmayan işlemde bekleme uyarısı gösterilir; transport sürerken retry yeni istek oluşturmaz. İşlem tamamlanmadan login ile cookie değiştirilmez. Süresiz transport ve cross-tab cookie yarışları için kesin toparlanma garantisi verilmez.

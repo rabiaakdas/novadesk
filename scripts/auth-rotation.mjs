@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHmac, createHash, randomBytes } from 'node:crypto';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 const args=['compose','-p','novadesk','exec','-T','postgres','psql','-U','novadesk','-d','novadesk','-X','-qAt','-v','ON_ERROR_STOP=1'];
 const sql=input=>execFileSync('docker',args,{input,encoding:'utf8',timeout:15000}).trim();
+const sqlAsync=input=>new Promise((resolve,reject)=>{const child=execFile('docker',args,{encoding:'utf8',timeout:15000},(error,stdout)=>error?reject(new Error('Auth barrier PostgreSQL probe failed')):resolve(stdout.trim()));child.stdin.end(input);});
 const guid=id=>{assert.match(id,/^[a-f0-9-]{36}$/i);return `'${id}'::uuid`;};
 export async function checkAuthRotation({check,password,base,env}) {
   if(process.env.AUTH_DB_CHECKS!=='1'){console.log('SKIP ND017 DB checks: AUTH_DB_CHECKS is not enabled');return;}
@@ -24,8 +25,46 @@ export async function checkAuthRotation({check,password,base,env}) {
   const sign=(token,changes={},headerChanges={})=>{const [h]=token.split('.');const header={...JSON.parse(Buffer.from(h,'base64url')),...headerChanges};const payload={...claims(token),...changes};const text=[header,payload].map(v=>Buffer.from(JSON.stringify(v)).toString('base64url')).join('.');return text+'.'+createHmac('sha256',env.JWT_KEY).update(text).digest('base64url');};
   async function login(tenant='atlas') {const r=await request('login',{body:{tenant,email:`agent2@${tenant}.example`,password}});verify('login '+tenant,r.status,200);r.sid=claims(r.data.accessToken).sid;guid(r.sid);ids.push(r.sid);return r;}
   const state=s=>sql(`SELECT "Revoked"::text || ':' || "Version"::text FROM "Sessions" WHERE "Id"=${guid(s.sid)};`);
-  async function lock(id){const p=spawn('docker',args,{stdio:['pipe','pipe','pipe']});let text='';let error='';p.stderr.on('data',b=>error+=b);const ready=new Promise((resolve,reject)=>{p.stdout.on('data',b=>{text+=b;if(text.includes('READY'))resolve();});p.on('exit',code=>{if(!text.includes('READY'))reject(new Error('locker failed '+code+error));});});p.stdin.write(`BEGIN;SELECT 1 FROM "Sessions" WHERE "Id"=${guid(id)} FOR UPDATE;SELECT 'READY';\n`);await ready;return async()=>{const closed=new Promise(resolve=>p.on('close',resolve));p.stdin.end('ROLLBACK;\n');await closed;};}
-  async function barrier(count){const until=Date.now()+20000;while(Date.now()<until){const n=Number(sql(`SELECT count(*) FROM pg_stat_activity WHERE datname='novadesk' AND wait_event_type='Lock' AND query LIKE '%UPDATE "Sessions"%';`));if(n>=count)return;}throw new Error('Auth UPDATE lock barrier timed out');}
+  async function lock(id) {
+    const p=spawn('docker',args,{stdio:['pipe','pipe','pipe']});let text='';let readyPid;
+    // Return the lock owner PID, never tokens or SQL parameter values.
+    p.stderr.on('data',()=>{});
+    const ready=new Promise((resolve,reject)=>{
+      p.stdout.on('data',b=>{text+=b;const match=text.match(/READY:(\d+)\r?\n/);if(match){readyPid=Number(match[1]);resolve(readyPid);}});
+      p.on('error',()=>reject(new Error('Auth locker process failed')));
+      p.on('exit',code=>{if(!readyPid)reject(new Error('Auth locker exited before ready: '+code));});
+    });
+    p.stdin.write(`BEGIN;SELECT 1 FROM "Sessions" WHERE "Id"=${guid(id)} FOR UPDATE;SELECT 'READY:' || pg_backend_pid();\n`);
+    const pid=await ready;
+    return {pid,release:async()=>{const closed=new Promise(resolve=>p.on('close',resolve));p.stdin.end('ROLLBACK;\n');await closed;}};
+  }
+  function observe(promise,operation) {
+    const request={operation,state:'pending',status:null,promise:null};
+    request.promise=promise.then(result=>{request.state='completed';request.status=result.status;return result;},error=>{request.state='network-error';throw error;});
+    // The barrier may fail first; cleanup below still drains both HTTP operations.
+    request.promise.catch(()=>{});
+    return request;
+  }
+  async function barrier(count,locker,requests,order) {
+    const until=performance.now()+20000;let polls=0;let snapshot=[];
+    const summary=()=>JSON.stringify({order,expected:count,polls,requests:requests.map(({operation,state,status})=>({operation,state,status})),database:snapshot});
+    while(performance.now()<until) {
+      // Awaiting the child process lets fetch connect/write/read on the Node event loop.
+      // Follow indirect blockers as the second UPDATE can queue behind the first.
+      snapshot=JSON.parse(await sqlAsync(`WITH RECURSIVE blocked(pid) AS (
+        SELECT pid FROM pg_stat_activity WHERE ${locker.pid}=ANY(pg_blocking_pids(pid))
+        UNION SELECT a.pid FROM pg_stat_activity a JOIN blocked b ON b.pid=ANY(pg_blocking_pids(a.pid))
+      ) SELECT coalesce(json_agg(json_build_object('pid',a.pid,'state',a.state,
+        'waitType',a.wait_event_type,'waitEvent',a.wait_event,'blockers',pg_blocking_pids(a.pid),
+        'sessionUpdate',a.query LIKE '%UPDATE "Sessions"%',
+        'blockedByTest',a.pid IN (SELECT pid FROM blocked))), '[]'::json)
+        FROM pg_stat_activity a WHERE a.datname='novadesk' AND a.backend_type='client backend' AND a.pid<>pg_backend_pid();`));
+      polls++;
+      if(requests.some(r=>r.state!=='pending'))throw new Error('Auth UPDATE request completed before lock barrier: '+summary());
+      if(snapshot.filter(a=>a.waitType==='Lock'&&a.sessionUpdate&&a.blockedByTest).length>=count)return;
+    }
+    throw new Error('Auth UPDATE lock barrier timed out: '+summary());
+  }
   try {
     const a=await login(),b=await login(),foreign=await login('poyraz');
     verify('both login cookies',Object.keys(a.cookies).sort().join(','),'nd_logout,nd_refresh');
@@ -59,11 +98,14 @@ export async function checkAuthRotation({check,password,base,env}) {
     const legacy2=await login();verify('legacy current cookie logout',(await request('logout',{cookies:{nd_refresh:legacy2.cookies.nd_refresh}})).status,204);
     for(const order of ['refresh-first','logout-first','two-logouts','two-refreshes']) {
       if(budget>18)await window();
-      const x=await login();const release=await lock(x.sid);let first,second;
-      try {first=request(order==='logout-first'||order==='two-logouts'?'logout':'refresh',{cookies:x.cookies});await barrier(1);
-        second=request(order==='refresh-first'||order==='two-logouts'?'logout':'refresh',{cookies:x.cookies});await barrier(2);
-      } finally {await release();}
-      const [one,two]=await Promise.all([first,second]);
+      const x=await login();const locker=await lock(x.sid);let first,second;
+      try {
+        const firstKind=order==='logout-first'||order==='two-logouts'?'logout':'refresh';
+        first=observe(request(firstKind,{cookies:x.cookies}),firstKind);await barrier(1,locker,[first],order);
+        const secondKind=order==='refresh-first'||order==='two-logouts'?'logout':'refresh';
+        second=observe(request(secondKind,{cookies:x.cookies}),secondKind);await barrier(2,locker,[first,second],order);
+      } finally {await locker.release();await Promise.allSettled([first,second].filter(Boolean).map(r=>r.promise));}
+      const [one,two]=await Promise.all([first.promise,second.promise]);
       if(order==='refresh-first'){verify('refresh first',one.status,200);verify('logout after refresh',two.status,204);verify('delayed access unusable',(await request('me',{token:one.data.accessToken})).status,401);verify('delayed cookie unusable',(await request('refresh',{cookies:{...x.cookies,...one.cookies}})).status,401);}
       if(order==='logout-first'){verify('logout first',one.status,204);verify('refresh loses to logout',two.status,401);verify('losing refresh no Set-Cookie',two.headers.length,0);}
       if(order==='two-logouts'){verify('parallel logout first',one.status,204);verify('parallel logout second',two.status,204);}

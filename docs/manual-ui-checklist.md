@@ -158,3 +158,16 @@ Bu liste ND-016 geliştirme koşusunda gerçek tarayıcıda uygulanmadı.
 6. Takip işlemi yalnızca ilgili watch/list sorgularını; özel not işlemi yalnızca ilgili not listelerini yenilemeli. Customer kontrolleri değişmemeli.
 7. Aynı oturumdaki normal access token refresh sırasında mutation tamamlanmalı. Network'te retry başlangıç isteğinin body ve kaynağını korumalı.
 8. Oturum değişimi sonrası yeni işlemler normal çalışmalı; eski talebe ait callback yeni talebin formunu etkilememeli. Sunucuya ulaşan önceki yazmanın geri alınmadığını dikkate alın.
+
+## ND-017 — Auth transition koordinasyonu
+
+Bu liste frontend geliştirme sırasında gerçek tarayıcıda uygulanmadı; otomatik deferred-fetch testleri DOM veya Set-Cookie testinin yerine geçmez.
+
+1. Admin, SupportAgent ve Customer ile login/logout yapın. Çıkış POST'u `credentials: include` ile 204 dönmeli; login'e yönlendirme ve cache temizliği gerçekleşmeli. Hızlı çift tıklama tek logout isteği üretmeli; buton beklerken disabled/aria-busy olmalı.
+2. Refresh isteğini geciktirin, ardından logout başlatın. Refresh tamamlanana kadar logout gönderilmemeli; eski refresh kullanıcıyı geri getirmemeli. Bu sırada yeni korumalı istek/login/refresh başlamamalı.
+3. Aynı kullanıcıyla ve farklı kullanıcı/tenant ile yeniden login yapın. Önceki özel notlar, takip listesi, form, başarı/hata mesajları ve mutation sonuçları taşınmamalı. Devam eden sunucu yazmasının geri alınmadığını dikkate alın.
+4. Logout için 401, 403, 429 ve 500 yanıtlarını ayrı ayrı deneyin. Başarı veya kesin iptal mesajı olmamalı; gerekçe ve yeniden deneme görünmeli. 429 için bekleyip yeniden deneyin; geçerli 204 sonrası normal login mümkün olmalı.
+5. Ağ hatası/timeout deneyin. Korumalı işlemler/login engellenmeli. Transport bitmişse logout retry kullanılmalı; 30 saniyeyi aşan fakat bitmemiş transportta uyarı ve kilit korunmalı. Kalıcı 401/403 yönetici desteği gerektirir.
+6. Gecikmiş logout veya mutation callback'ini yeni oturum sonrasında gözlemleyin. Yeni cache, navigation ve mesajlar eski callback tarafından değişmemeli. Oturum geçişini üretim koordinatörünü atlayarak tetikleyen kontrollü senaryoları ayrıca değerlendirin.
+7. Normal token yenilemesi, yorum/etiket/özel not/takip mutation'ları ve rol/tenant sınırları çalışmaya devam etmeli. Klavye, mobil görünüm, hata duyuruları ve focus davranışını kontrol edin.
+8. DevTools üzerinden HttpOnly/SameSite/Path ve gerçek cookie response ordering'i ayrıca inceleyin; cookie değerlerini rapora/loga koymayın. Çoklu sekme, sayfa yenileme ve belirsiz ağ sıralamasını bu sürümle tamamen çözülmüş saymayın.
