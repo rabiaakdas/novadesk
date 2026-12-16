@@ -1,3 +1,4 @@
+import { connectSessionBroadcast } from './sessionBroadcast';
 import { canWatch } from './watchlist';
 import { StrictMode, useEffect, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -47,7 +48,7 @@ function AdminGuard() { return canManageTags(auth.get()?.user.role) ? <Outlet/> 
 function App() {
   const generation = useSyncExternalStore(auth.subscribe, () => auth.scope().generation);
   const [session, setSession] = useState<Session | null>(auth.get()); const [ready, setReady] = useState(false);
-  useEffect(() => { const clearCache = subscribeSessionCache(() => queryClient.clear()); const unsubscribe = auth.subscribe(setSession); void refresh().catch(() => null).finally(() => setReady(true)); return () => { unsubscribe(); clearCache(); }; }, []);
+  useEffect(() => { const clearCache = subscribeSessionCache(() => queryClient.clear()); const unsubscribe = auth.subscribe(setSession); const disconnectBroadcast = connectSessionBroadcast(); void refresh().catch(() => null).finally(() => setReady(true)); return () => { disconnectBroadcast(); unsubscribe(); clearCache(); }; }, []);
   if (!ready) return <Loading/>;
   return <Routes><Route path="/login" element={session ? <Navigate to="/" replace/> : <Login key={generation}/>}/><Route element={session ? <Layout key={generation} session={session}/> : <Navigate to="/login" replace/>}><Route index element={<Dashboard/>}/><Route path="tickets" element={<TicketList/>}/><Route element={<StaffGuard/>}><Route path="watched-tickets" element={<TicketList watched/>}/></Route><Route path="my-tickets" element={<TicketList mine/>}/><Route path="tickets/new" element={<CreateTicket/>}/><Route path="tickets/:id" element={<TicketDetailPage/>}/><Route path="profile" element={<Profile/>}/><Route element={<AdminGuard/>}><Route path="tags" element={<TagManagement/>}/><Route path="users" element={<UserManagement/>}/><Route path="settings" element={<TenantSettings/>}/></Route><Route path="unauthorized" element={<div className="state"><ShieldCheck size={40}/><h1>Erişim yetkiniz yok</h1><p>Bu alana erişmek için gerekli yetkiye sahip değilsiniz.</p><NavLink to="/">Genel bakışa dön</NavLink></div>}/><Route path="*" element={<div className="state"><h1>Sayfa bulunamadı</h1><NavLink to="/">Genel bakışa dön</NavLink></div>}/></Route></Routes>;
 }
