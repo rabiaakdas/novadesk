@@ -22,7 +22,13 @@ let refreshFlight: { scope: SessionScope; promise: Promise<Session | null> } | n
 let refreshCookieUncertain = false;
 const listeners = new Set<(value: Session | null) => void>();
 function publish(value: Session | null) { session = value; listeners.forEach(fn => fn(value)); }
-function endSession() { generation++; publish(null); }
+export type SessionChange = 'login' | 'logout' | 'session-changed';
+const sessionChangeListeners = new Set<(change: SessionChange) => void>();
+export function subscribeSessionChanges(listener: (change: SessionChange) => void) {
+  sessionChangeListeners.add(listener); return () => { sessionChangeListeners.delete(listener); };
+}
+function notifySessionChange(change: SessionChange) { sessionChangeListeners.forEach(fn => fn(change)); }
+function endSession() { generation++; notifySessionChange('session-changed'); publish(null); }
 export const auth = {
   get: () => session,
   scope: (): SessionScope => ({ generation, identity: identity(session) }),
@@ -32,7 +38,7 @@ export const auth = {
   set: (value: Session | null) => {
     if (refreshFlight) refreshCookieUncertain = true;
     else if (value) refreshCookieUncertain = false;
-    generation++; publish(value);
+    generation++; notifySessionChange('session-changed'); publish(value);
   },
 };
 export class ApiError extends Error {
@@ -50,7 +56,7 @@ export function requireSessionScope(scope: SessionScope) {
 export type AuthTransition = Readonly<{ phase: 'idle' | 'login' | 'logout' | 'blocked'; error: Error | null }>;
 let transition: AuthTransition = { phase: 'idle', error: null };
 const transitionListeners = new Set<() => void>();
-type AuthOperation = { kind: 'login' | 'logout'; scope: SessionScope; promise: Promise<void> };
+type AuthOperation = { kind: 'login' | 'logout'; scope: SessionScope; promise: Promise<void>; remotelyInvalidated?: boolean };
 let authOperation: AuthOperation | null = null;
 function transitionTo(phase: AuthTransition['phase'], error: Error | null = null) {
   transition = { phase, error }; transitionListeners.forEach(fn => fn());
@@ -59,6 +65,16 @@ export const authTransitions = {
   get: () => transition,
   subscribe: (fn: () => void) => { transitionListeners.add(fn); return () => { transitionListeners.delete(fn); }; },
 };
+// Remote events invalidate local work; they never authenticate a user or trigger refresh.
+export function invalidateRemoteSession() {
+  const pendingCookieWrite = !!authOperation || !!refreshFlight;
+  if (authOperation) authOperation.remotelyInvalidated = true;
+  if (pendingCookieWrite) refreshCookieUncertain = true;
+  generation++;
+  transitionTo(pendingCookieWrite || refreshCookieUncertain || transition.phase === 'blocked' ? 'blocked' : 'idle',
+    new SessionScopeError('Oturum başka bir sekmede değişti. Devam eden işlem varsa güvenli çıkışı tamamlayın; ardından yeniden giriş yapın.'));
+  publish(null);
+}
 function requireIdleTransition() {
   if (authOperation || transition.phase === 'blocked') throw new SessionScopeError('Oturum geçişi tamamlanmadı. Güvenli çıkışı yeniden deneyin.');
 }
@@ -117,7 +133,7 @@ function startAuthTransition(kind: AuthOperation['kind'], body?: unknown): Promi
     // All ownership cleanup precedes publication; there is no trailing UI callback.
     authOperation = null;
     transition = { phase: 'idle', error: null };
-    generation++; publish(result);
+    generation++; notifySessionChange(kind); publish(result);
     transitionListeners.forEach(fn => fn());
   }).catch(error => {
     if (owns(operation)) {
@@ -132,7 +148,7 @@ function startAuthTransition(kind: AuthOperation['kind'], body?: unknown): Promi
     clearTimeout(timer);
     if (authOperation === operation) {
       authOperation = null;
-      if (!auth.isCurrent(operation.scope)) transitionTo('idle');
+      if (!auth.isCurrent(operation.scope) && !operation.remotelyInvalidated) transitionTo('idle');
     }
   });
   transitionTo(kind);
