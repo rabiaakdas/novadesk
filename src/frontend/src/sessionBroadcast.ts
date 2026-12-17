@@ -20,7 +20,12 @@ export function connectSessionBroadcast(
   if (!create) return () => {};
   let channel: Channel;
   try { channel = create(); } catch { return () => {}; }
-  const source = crypto.randomUUID();
+  let source: string;
+  try { source = crypto.randomUUID(); } catch {
+    // Optional cross-tab support must not interrupt authentication startup.
+    try { channel.close(); } catch { /* Closing an unavailable channel is best effort. */ }
+    return () => {};
+  }
   const seen = new Map<string, number>();
   let sequence = 0;
   let closed = false;
