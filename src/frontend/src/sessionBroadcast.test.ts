@@ -142,3 +142,30 @@ test('remote notification does not clear an existing blocked logout safety state
 test('production session events can be unsubscribed without affecting auth subscribers', () => {
   let changes = 0; const stop = subscribeSessionChanges(() => { changes++; }); stop(); auth.set(value); assert.equal(changes, 0);
 });
+
+for (const scenario of ['missing crypto', 'missing randomUUID', 'throwing randomUUID', 'throwing close'] as const)
+  test(`UUID initialization failure (${scenario}) closes channel without subscribing or breaking local auth`, async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'crypto')!;
+    const port = new Port(); let closeCalls = 0; let subscriptions = 0; let receives = 0;
+    port.close = () => { closeCalls++; port.closed = true; if (scenario === 'throwing close') throw new Error('close failed'); };
+    const unavailableCrypto = scenario === 'missing crypto' ? undefined
+      : scenario === 'missing randomUUID' ? {}
+      : { randomUUID: () => { throw new Error('UUID unavailable'); } };
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: unavailableCrypto });
+    try {
+      const scope = auth.scope();
+      const stop = connectSessionBroadcast(() => port, () => { receives++; }, () => { subscriptions++; return () => {}; });
+      assert.equal(closeCalls, 1); assert.equal(port.closed, true); assert.equal(subscriptions, 0);
+      assert.equal(port.onmessage, null); assert.equal(auth.isCurrent(scope), true);
+      port.change(); assert.equal(receives, 0); stop(); stop(); assert.equal(closeCalls, 1);
+      const calls: string[] = [];
+      globalThis.fetch = async url => {
+        calls.push(String(url));
+        return String(url).endsWith('/logout') ? new Response(null, { status: 204 }) : Response.json(value);
+      };
+      await loginSession({}); assert.equal(auth.get()?.accessToken, value.accessToken);
+      await refresh(); await logoutSession(); assert.equal(auth.get(), null);
+      assert.deepEqual(calls, ['/api/auth/login', '/api/auth/refresh', '/api/auth/logout']);
+      assert.equal(port.sent.length, 0);
+    } finally { Object.defineProperty(globalThis, 'crypto', descriptor); }
+  });
