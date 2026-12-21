@@ -6,7 +6,7 @@ import { canWatch, watchScope, watchQuery, watchedTicketsQuery, watchedListKey, 
 import { ticketListQuery, updateTicketFilters, type TicketFilters } from './ticketFilters.ts';
 const user: User={id:'a',tenantId:'atlas',role:'Admin',displayName:'Test',email:'test@example.test'};
 const filters: TicketFilters={search:'talep',status:'Closed',priority:'High',assignment:'assignedToMe',tagId:'tag',page:3};
-function login(u=user): Session { const s={user:u,accessToken:'synthetic',expiresAt:''};auth.set(s);return s; }
+function login(u=user): Session { const s={user:u,accessToken:'synthetic',expiresAt:'2099-01-01T00:00:00Z'};auth.set(s);return s; }
 for(const role of ['Admin','SupportAgent','Customer',undefined] as const)test('watch role '+role,()=>assert.equal(canWatch(role),role==='Admin'||role==='SupportAgent'));
 for(const role of ['Admin','SupportAgent'] as const)for(const method of ['GET','PUT','DELETE'] as const)test(role+' watch '+method,async()=>{
   const original=fetch;login({...user,role});const scope=watchScope(auth.get()!.user);
@@ -51,6 +51,6 @@ for(const [page,total,expected] of [[1,0,1],[3,10,1],[3,20,2],[2,21,2],[4,31,4]]
 
 test('same-scope token refresh preserves guarded request behavior',async()=>{
   login();const scope=watchScope(user);const original=fetch;let calls=0;
-  globalThis.fetch=async url=>{if(url==='/api/auth/refresh')return Response.json({user,accessToken:'renewed',expiresAt:''});calls++;return calls===1?Response.json({title:'Expired'},{status:401}):Response.json({isWatching:false});};
+  globalThis.fetch=async url=>{if(url==='/api/auth/refresh')return Response.json({user,accessToken:'renewed',expiresAt:'2099-01-01T00:00:00Z'});calls++;return calls===1?Response.json({title:'Expired'},{status:401}):Response.json({isWatching:false});};
   try{assert.deepEqual(await watchQuery(scope,'id').queryFn(),{isWatching:false});assert.equal(calls,2);}finally{globalThis.fetch=original;auth.set(null);}
 });

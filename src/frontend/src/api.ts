@@ -46,9 +46,37 @@ export class ApiError extends Error {
   constructor(message: string, status: number) { super(message); this.name = 'ApiError'; this.status = status; }
 }
 export class SessionScopeError extends ApiError {
-  constructor(message = 'Oturum değişti. İşlem yeniden gönderilmedi; güncel oturumda tekrar deneyin.') {
-    super(message, 401); this.name = 'SessionScopeError';
+  constructor(message = 'Oturum değişti. İşlem yeniden gönderilmedi; güncel oturumda tekrar deneyin.', status = 401) {
+    super(message, status); this.name = 'SessionScopeError';
   }
+}
+export type RefreshFailure = 'credential-rejection' | 'policy-rejection' | 'rate-limit' | 'server-error' | 'transport-error' | 'invalid-response';
+export class RefreshError extends SessionScopeError {
+  readonly kind: RefreshFailure;
+  constructor(kind: RefreshFailure, status = 0) {
+    const reason: Record<RefreshFailure, string> = {
+      'credential-rejection': 'Oturum yenileme bilgileri kabul edilmedi. Yeniden giriş yapın. Bu, sunucudaki oturumun iptal edildiği anlamına gelmez.',
+      'policy-rejection': 'Oturum yenileme isteğine izin verilmedi.',
+      'rate-limit': 'Çok fazla oturum yenileme isteği gönderildi. Bir süre bekleyin.',
+      'server-error': 'Sunucu oturum yenileme işlemini tamamlayamadı.',
+      'transport-error': 'Bağlantı kesildi veya yenileme yanıtı alınamadı.',
+      'invalid-response': 'Oturum yenileme yanıtı doğrulanamadı.',
+    };
+    super(reason[kind] + (kind === 'credential-rejection' ? '' : ' Oturumun sunucudaki durumu belirsizdir. Güvenli çıkışı yeniden deneyin; yalnızca çıkış doğrulandıktan sonra giriş yapabilirsiniz. Sorun sürerse yöneticinize başvurun.'), status);
+    this.name = 'RefreshError'; this.kind = kind;
+  }
+}
+function isSession(value: unknown): value is Session {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
+  if (!nonEmpty(record.accessToken) || !nonEmpty(record.expiresAt)
+    || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?(?:Z|[+-]\d{2}:\d{2})$/.test(record.expiresAt)
+    || !Number.isFinite(Date.parse(record.expiresAt))) return false;
+  if (!record.user || typeof record.user !== 'object' || Array.isArray(record.user)) return false;
+  const user = record.user as Record<string, unknown>;
+  return nonEmpty(user.id) && nonEmpty(user.tenantId) && nonEmpty(user.displayName) && nonEmpty(user.email)
+    && (user.role === 'Admin' || user.role === 'SupportAgent' || user.role === 'Customer');
 }
 export function requireSessionScope(scope: SessionScope) {
   if (!auth.isCurrent(scope)) throw new SessionScopeError();
@@ -178,25 +206,35 @@ export async function refresh(scope: SessionScope = auth.scope()): Promise<Sessi
     requireSessionScope(scope);
     const response = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' });
     requireSessionScope(scope);
-    const value: Session | null = response.ok ? await response.json() : null;
+    if (!response.ok) {
+      const kind: RefreshFailure = response.status === 401 ? 'credential-rejection'
+        : response.status === 403 ? 'policy-rejection' : response.status === 429 ? 'rate-limit'
+        : response.status >= 500 ? 'server-error' : 'invalid-response';
+      throw new RefreshError(kind, response.status);
+    }
+    let value: unknown;
+    try { value = await response.json(); } catch { throw new RefreshError('invalid-response', response.status); }
     requireSessionScope(scope);
-    if (value && scope.identity && identity(value) !== scope.identity) {
-      refreshCookieUncertain = true;
-      endSession();
-      throw new SessionScopeError('Yenilenen oturumun kimliği değişti. Yeniden giriş yapın.');
-    }
-    if (!value) endSession();
-    else {
-      if (!scope.identity) generation++; // Initial cookie-based bootstrap establishes a session.
-      publish(value);
-    }
+    if (!isSession(value) || (scope.identity && identity(value) !== scope.identity))
+      throw new RefreshError('invalid-response', response.status);
+    if (!scope.identity) generation++; // Initial cookie-based bootstrap establishes a session.
+    publish(value);
     return value;
   }).catch(error => {
-    if (error instanceof SessionScopeError) throw error;
+    if (error instanceof SessionScopeError && !(error instanceof RefreshError)) throw error;
+    // Preserve the ND-017 cookie uncertainty signal for a transition waiting on this transport.
     if (authOperation) refreshCookieUncertain = true;
     requireSessionScope(scope);
-    endSession(); // Preserve the existing refresh network-error policy.
-    return null;
+    const failure = error instanceof RefreshError ? error : new RefreshError('transport-error');
+    if (failure.kind === 'credential-rejection') {
+      transitionTo('idle', failure);
+      endSession();
+      return null;
+    }
+    refreshCookieUncertain = true;
+    transitionTo('blocked', failure);
+    endSession();
+    throw failure;
   }).finally(() => { if (refreshFlight === flight) refreshFlight = null; });
   return flight.promise;
 }

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { QueryClient } from '@tanstack/react-query';
-import { api, auth, loginSession, refresh, retryQuery, ApiError, SessionScopeError, type Session, type User } from './api.ts';
+import { api, auth, authTransitions, loginSession, logoutSession, RefreshError, refresh, retryQuery, ApiError, SessionScopeError, type Session, type User } from './api.ts';
 import { createInternalNote } from './internalNotes.ts';
 import { isCurrentWatchScope, watchScope } from './watchlist.ts';
 
 const user: User = { id: 'a', tenantId: 'atlas', role: 'Admin', displayName: 'Test', email: 'test@example.test' };
-const makeSession = (changes: Partial<User> = {}, token = 'token-a'): Session => ({ user: { ...user, ...changes }, accessToken: token, expiresAt: '' });
+const makeSession = (changes: Partial<User> = {}, token = 'token-a'): Session => ({ user: { ...user, ...changes }, accessToken: token, expiresAt: '2099-01-01T00:00:00Z' });
 const login = (changes: Partial<User> = {}, token = 'token-a') => { const value = makeSession(changes, token); auth.set(value); return value; };
 function deferred<T>() { let resolve!: (value: T) => void; let reject!: (error: Error) => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
@@ -22,7 +22,7 @@ function stub(handler: (call: Call, index: number) => Promise<Response> | Respon
   return calls;
 }
 const expired = () => Response.json({ title: 'Expired' }, { status: 401 });
-afterEach(() => { globalThis.fetch = originalFetch; login(); auth.set(null); });
+afterEach(async () => { globalThis.fetch = async () => new Response(null, { status: 204 }); await logoutSession(); globalThis.fetch = originalFetch; });
 
 test('explicit login logout and same-user relogin invalidate central scopes and notify subscribers', () => {
   let notifications = 0; const stop = auth.subscribe(() => { notifications++; });
@@ -112,7 +112,7 @@ test('initial null-session bootstrap is single-flight and establishes session', 
 
 test('bootstrap without cookie stays logged out', async () => { auth.set(null); const calls = stub(() => expired()); assert.equal(await refresh(), null); assert.equal(auth.get(), null); assert.equal(calls.length, 1); });
 
-test('refresh network policy still ends current session', async () => { login(); const calls = stub(() => { throw new TypeError('Network'); }); assert.equal(await refresh(), null); assert.equal(auth.get(), null); assert.equal(calls.length, 1); });
+test('refresh network failure ends local session and blocks recovery', async () => { login(); const calls = stub(() => { throw new TypeError('Network'); }); await assert.rejects(refresh(), RefreshError); assert.equal(auth.get(), null); assert.equal(authTransitions.get().phase, 'blocked'); assert.equal(calls.length, 1); });
 
 test('204 and ProblemDetails remain compatible', async () => {
   login(); const calls = stub((_, index) => index === 1 ? new Response(null, { status: 204 }) : Response.json({ title: 'Forbidden' }, { status: 403 }));

@@ -13,7 +13,7 @@ import * as watches from './watchlist.ts';
 import * as tags from './tags.ts';
 
 const user: User = { id: 'a', tenantId: 'atlas', role: 'Admin', displayName: 'Demo', email: 'demo@example.test' };
-function login(change: Partial<User> = {}) { auth.set({ user: { ...user, ...change }, accessToken: 'token-'+(change.id ?? 'a'), expiresAt: '' }); }
+function login(change: Partial<User> = {}) { auth.set({ user: { ...user, ...change }, accessToken: 'token-'+(change.id ?? 'a'), expiresAt: '2099-01-01T00:00:00Z' }); }
 function deferred<T>() { let resolve!: (v: T) => void; const promise = new Promise<T>(r => { resolve = r; }); return { promise, resolve }; }
 const changes = { user: () => login({ id: 'b' }), tenant: () => login({ tenantId: 'poyraz' }), role: () => login({ role: 'SupportAgent' }), relogin: () => { auth.set(null); login(); } };
 
@@ -59,7 +59,7 @@ test('variables and callback resource closure are captured at submission', async
 });
 test('normal refresh keeps mutation and original body in current generation', async () => {
   login(); const scope = auth.scope(); const original = fetch; const calls: {url: string; token: string | null; body: unknown}[] = [];
-  globalThis.fetch = async (url, init) => { calls.push({url: String(url), token: new Headers(init?.headers).get('Authorization'), body: init?.body}); if (String(url).endsWith('/refresh')) return Response.json({ user, accessToken: 'renewed', expiresAt: '' }); return calls.length === 1 ? new Response(null, {status:401}) : new Response(null,{status:204}); };
+  globalThis.fetch = async (url, init) => { calls.push({url: String(url), token: new Headers(init?.headers).get('Authorization'), body: init?.body}); if (String(url).endsWith('/refresh')) return Response.json({ user, accessToken: 'renewed', expiresAt: '2099-01-01T00:00:00Z' }); return calls.length === 1 ? new Response(null, {status:401}) : new Response(null,{status:204}); };
   let success = 0; const client = new QueryClient();
   try { await new MutationObserver(client, sessionMutationOptions<void, { title: string }>()).mutate(captureMutation({mutationFn:(body,c)=>c.request('/tickets/a','PUT',body),onSuccess:()=>{success++;}}, {title:'Keep'})); assert.equal(success,1); assert.ok(auth.isCurrent(scope)); assert.equal(calls.length,3); assert.equal(calls[2].token,'Bearer renewed'); assert.equal(calls[0].body,calls[2].body); } finally {globalThis.fetch=original;client.clear();}
 });
