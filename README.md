@@ -238,6 +238,8 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 
 **18 Aralık 2026 — üçüncü hafta kapanışı:** Gün 10–13 kayıtları **179 yeni otomatik kontrol** (32 + 119 + 24 + 4) ve **27 başarılı manuel kontrolü** (10 + 11 + 6; kullanıcı bildirimleri) destekliyor; sayısal farklılık yok. Tekrar koşular yeni test sayılmadı ve kesin güncel CI toplamı türetilmedi. ND-016, ND-017, ND-025, ND-018 ve ND-026 tamamlandı; PR #12–15 merge edildi. ND-021 incelemesi tamamlandı ancak yerel bakım bekliyor. Gün 14 akşam kısaltılmış mesaiyle değerlendirmeye ayrıldı; yeni test veya kaynak kod değişikliği yapılmadı. [Haftalık özet ve Gün 14](docs/workdays/day-014.md) · [Sözlük](docs/learning/day-014-glossary.md).
 
+**21 Aralık 2026 ND-019:** EDU-007 ardından refresh hata sınıflandırması, runtime response validation ve mevcut güvenli logout üzerinden blocked recovery tamamlandı. **190 mevcut + 52 yeni = 242/242 hedefli test**, typecheck/lint/build/diff başarılı; **6/6 manuel kabul**, Code Review ve **34,3 saniyelik frontend Docker build** kullanıcı bildirimidir. PR #16 başarılı PR CI sonrası merge edildi; **merge sonrası main CI sonucu henüz bildirilmedi**. Kesin tam regresyon toplamı türetilmedi. [Gün 15 raporu](docs/workdays/day-015.md) · [25 kavramlık sözlük](docs/learning/day-015-glossary.md).
+
 ## Günlük gelişim takibi
 
 | Gün | Tarih | Konu | Durum | Günlük rapor | Teknik sözlük |
@@ -256,6 +258,7 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 | 012 | 16.12.2026 | ND-025 CI düzeltmesi, ND-017 teslimi, EDU-006 ve ND-018 | Tamamlandı | [Day 012 raporu](docs/workdays/day-012.md) | [Day 012 sözlüğü](docs/learning/day-012-glossary.md) |
 | 013 | 17.12.2026 | Kısaltılmış mesai, tarayıcı uyumluluğu eğitimi ve ND-026 | Tamamlandı; ND-019 sonraki güne devretti | [Day 013 raporu](docs/workdays/day-013.md) | [Day 013 sözlüğü](docs/learning/day-013-glossary.md) |
 | 014 | 18.12.2026 | Kısaltılmış akşam mesaisi, haftalık teknik değerlendirme ve üçüncü hafta kapanışı | Tamamlandı; ND-019 gelecek haftaya devretti | [Day 014 raporu](docs/workdays/day-014.md) | [Day 014 sözlüğü](docs/learning/day-014-glossary.md) |
+| 015 | 21.12.2026 | EDU-007, ND-019 refresh hata dayanıklılığı ve güvenli recovery | Tamamlandı | [Day 015 raporu](docs/workdays/day-015.md) | [Day 015 sözlüğü](docs/learning/day-015-glossary.md) |
 
 Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçlar ve bağımsız kodlama performansı hakkında doğrulanmamış başarı iddiası yapılmaz. ND-001, ND-002, ND-004 ve ND-005 main'e merge edildi; ND-003 aynı commit üzerinde başarılı CI yeniden çalıştırmasıyla sonuçlandı. Üçüncü gün Daily Stand-up, EDU-001, ND-006, ND-007, QA-001, REV-001 ve EOD-003 tamamlandı; toplam 480 dakika tahmini simülasyon planıdır, ölçülmüş süre değildir. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
 
@@ -295,7 +298,7 @@ Dokuzuncu iş günü ve **ikinci çalışma haftası tamamlandı**. [Hafta 002 r
 | ND-016 | Mutation callback ve cache izolasyonu. | Tamamlandı — [PR #12](https://github.com/rabiaakdas/novadesk/pull/12); dokuz mutation korundu. |
 | ND-017 | Atomik session revocation ve auth transition koordinasyonu. | Tamamlandı — [PR #13](https://github.com/rabiaakdas/novadesk/pull/13); kontrollü tarayıcı cookie yarışları açık. |
 | ND-018 | BroadcastChannel ile sekmeler arası session invalidation. | Tamamlandı — [PR #14](https://github.com/rabiaakdas/novadesk/pull/14); refresh koordinasyonu ve kalıcı recovery kapsam dışı. |
-| ND-019 | Refresh hata yönetimi ve dayanıklılık. | Açık — üçüncü hafta kapanışında gelecek haftaya devredildi. |
+| ND-019 | Refresh hata yönetimi ve dayanıklılık. | Tamamlandı — [PR #16](https://github.com/rabiaakdas/novadesk/pull/16); kalıcı recovery ve kalan doğrulama sınırları [Gün 15](docs/workdays/day-015.md) kaydında. |
 | ND-020 | NuGet güvenlik açıklarının yamalanması. | Tamamlandı — [PR #11](https://github.com/rabiaakdas/novadesk/pull/11); uyarı bastırılmadı. |
 | ND-021 | Yerel .NET SDK/runtime güvenlik bakımı. | Analiz tamamlandı; kurulum/güncelleme uygulanmadı, bakım açık. [Gün 10](docs/workdays/day-010.md) |
 | ND-025 | Auth concurrency CI barrier blokajı. | Tamamlandı — asenkron polling; [Gün 12](docs/workdays/day-012.md). |
@@ -313,7 +316,7 @@ ND-011 ile detay ekranı `includeHistory=false` kullanır; varsayılan API geçm
 
 ## Gelecek geliştirmeler
 
-Üçüncü çalışma haftası ve on dördüncü iş günü tamamlandı. ND-019 gelecek haftaya devredildi. ND-021 yerel SDK/runtime bakımı; sekmeler arası refresh koordinasyonu, kontrollü tarayıcı cookie yarışları, kalıcı session recovery ve auth transition timeout açık kalır. Önceki güvenlik ve teknik borç kayıtları korunur; gelecek haftaya kesin teslim tarihi veya yeni görev sırası atanmadı. Güncel haftalık özet [Gün 14 raporunda](docs/workdays/day-014.md), önceki plan [Hafta 002 raporundadır](docs/weekly/week-002.md).
+Dördüncü hafta başladı ve on beşinci iş günü tamamlandı. Üçüncü haftadan devreden ND-019, PR #16 ile teslim edildi; merge sonrası main CI sonucu henüz bildirilmedi. Kalıcı recovery, refresh timeout, gerçek tarayıcı cookie yarışları, sekmeler arası refresh koordinasyonu ve katı takvim tarihi doğrulaması açıktır. Logout reddedildiğinde blocked state korunur. ND-021 yerel SDK/runtime bakımı, auth transition timeout ve önceki güvenlik/teknik borçlar açık kalır. Sonraki işlere kesin teslim tarihi atanmadı. Güncel durum [Gün 15 raporunda](docs/workdays/day-015.md), önceki haftanın özeti [Gün 14 raporundadır](docs/workdays/day-014.md).
 
 Ürün ilerleyen iş günlerinde gereksinimler, backlog görevleri, testler ve mentor değerlendirmeleri doğrultusunda geliştirilecektir. Bağımsız teknik değerlendirme, uygulamalı geliştirme ve teknik iletişim çalışmaları bu sürecin parçasıdır. Henüz kesinleşmeyen özellikler için teslim tarihi veya kapsam taahhüdü verilmez; açık maddelerin çözümleri bu belgede hazırlanmaz.
 
