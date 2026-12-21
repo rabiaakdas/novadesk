@@ -8,7 +8,7 @@ import { api, auth, authTransitions, loginSession, logoutSession, refresh, subsc
 import { captureMutation, sessionMutationOptions } from './sessionMutation.ts';
 
 const user: User = { id: 'a', tenantId: 'atlas', role: 'SupportAgent', displayName: 'Agent', email: 'agent@example.test' };
-const session = (changes: Partial<User> = {}, token = 'token-a'): Session => ({ user: { ...user, ...changes }, accessToken: token, expiresAt: '' });
+const session = (changes: Partial<User> = {}, token = 'token-a'): Session => ({ user: { ...user, ...changes }, accessToken: token, expiresAt: '2099-01-01T00:00:00Z' });
 const ok = () => new Response(null, { status: 204 });
 function deferred<T>() { let resolve!: (value: T) => void; let reject!: (error: Error) => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));

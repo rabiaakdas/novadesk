@@ -6,7 +6,7 @@ import { connectSessionBroadcast } from './sessionBroadcast.ts';
 import { captureMutation, sessionMutationOptions } from './sessionMutation.ts';
 import { isCurrentWatchScope, watchScope } from './watchlist.ts';
 
-const value: Session = { accessToken: 'private-token', expiresAt: '', user: { id: 'user', tenantId: 'tenant', role: 'Admin', email: 'private@example.test', displayName: 'Private' } };
+const value: Session = { accessToken: 'private-token', expiresAt: '2099-01-01T00:00:00Z', user: { id: 'user', tenantId: 'tenant', role: 'Admin', email: 'private@example.test', displayName: 'Private' } };
 const remote = '12345678-1234-1234-1234-123456789abc';
 class Port {
   onmessage: ((event: MessageEvent) => void) | null = null;
