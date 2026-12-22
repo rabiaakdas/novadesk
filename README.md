@@ -259,6 +259,7 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 | 013 | 17.12.2026 | Kısaltılmış mesai, tarayıcı uyumluluğu eğitimi ve ND-026 | Tamamlandı; ND-019 sonraki güne devretti | [Day 013 raporu](docs/workdays/day-013.md) | [Day 013 sözlüğü](docs/learning/day-013-glossary.md) |
 | 014 | 18.12.2026 | Kısaltılmış akşam mesaisi, haftalık teknik değerlendirme ve üçüncü hafta kapanışı | Tamamlandı; ND-019 gelecek haftaya devretti | [Day 014 raporu](docs/workdays/day-014.md) | [Day 014 sözlüğü](docs/learning/day-014-glossary.md) |
 | 015 | 21.12.2026 | EDU-007, ND-019 refresh hata dayanıklılığı ve güvenli recovery | Tamamlandı | [Day 015 raporu](docs/workdays/day-015.md) | [Day 015 sözlüğü](docs/learning/day-015-glossary.md) |
+| 016 | 22.12.2026 | AUDIT-001–005 ve PLAN-001; teknik denetimler ve geliştirme planlaması | Tamamlandı | [Day 016 raporu](docs/workdays/day-016.md) | [Day 016 sözlüğü](docs/learning/day-016-glossary.md) |
 
 Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçlar ve bağımsız kodlama performansı hakkında doğrulanmamış başarı iddiası yapılmaz. ND-001, ND-002, ND-004 ve ND-005 main'e merge edildi; ND-003 aynı commit üzerinde başarılı CI yeniden çalıştırmasıyla sonuçlandı. Üçüncü gün Daily Stand-up, EDU-001, ND-006, ND-007, QA-001, REV-001 ve EOD-003 tamamlandı; toplam 480 dakika tahmini simülasyon planıdır, ölçülmüş süre değildir. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
 
@@ -275,6 +276,16 @@ Sekizinci iş günü tamamlandı. EDU-004 ve ND-014 analizi ardından ND-015 ile
 Dokuzuncu iş günü ve **ikinci çalışma haftası tamamlandı**. [Hafta 002 raporu](docs/weekly/week-002.md), 7–11 Aralık döneminin teslimlerini, test gelişimini, kişisel değerlendirmeyi ve üçüncü hafta taslağını içerir. Beş gün için **40 saat planlandı**, gerçek süre ölçülmedi. Day 004 referansına göre otomatik regresyon sayısı 402 (%39,4) arttı; haftalık manuel uygulama 60/60 kullanıcı bildirimidir. Tekrar koşular yeni test, bu oran code coverage artışı değildir. Haftalık belgeler `docs/weekly/week-NNN.md` altında sürdürülecektir.
 
 Üçüncü hafta başladı ve **onuncu iş günü tamamlandı**. Başlangıçta azaltılan iş yükü normal çalışma planına döndürüldü; 8 saat planlanan mesaidir, gerçek süre üretilmedi. ND-016 PR #12 ile tamamlandı; ND-021 güvenlik analizi tamamlandı ancak yerel SDK/runtime bakımı uygulanmadı. [Gün 10 raporu](docs/workdays/day-010.md) ve [teknik sözlük](docs/learning/day-010-glossary.md) kanıtları ve sınırları içerir.
+
+On altıncı iş günü tamamlandı. Beş salt okunur denetimde 58 inceleme maddesi ele alındı; PLAN-001 ile 55 benzersiz görev ve sekiz roadmap paketi oluşturuldu. Production kabul kapıları belirlendi, karşılanmış sayılmadı. PLAN-001 sırasında 218 yerel bağlantı/anchor kontrolü başarılıydı; uygulama testi, build, Docker veya DB işlemi yapılmadı. [Gün 16 raporu](docs/workdays/day-016.md) ve [teknik sözlük](docs/learning/day-016-glossary.md) kanıt sınırlarını açıklar.
+
+## Planlama ve teknik denetimler
+
+PLAN-001, bu oturumdaki beş denetimin 58 inceleme maddesini 55 benzersiz görev altında izlenebilir hale getirir. Tamamlanmış görevler yeniden açılmaz; ürün adayları onaylanmış müşteri gereksinimi değildir. Paketler katı sıralı sprintler veya teslim tarihi taahhüdü değildir.
+
+- [Master Backlog](docs/planning/master-backlog.md): kalıcı görev kimlikleri, kabul kriterleri, bağımlılıklar ve kaba iş yükleri.
+- [Development Roadmap](docs/planning/development-roadmap.md): sekiz çalışma paketi ve production öncesi kabul kapıları.
+- [Audit Summary](docs/audits/audit-summary.md): beş denetimin özeti, 58 audit ID'sinin görev eşlemesi ve doğrulama sınırları.
 
 ## Ürün backlog'u ve tamamlanan işler
 
