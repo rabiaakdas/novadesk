@@ -5,7 +5,16 @@ using NovaDesk.Api.Modules.Identity;
 
 namespace NovaDesk.Api.Modules.Tenancy;
 
-public record SettingsRequest([property: Required, StringLength(160, MinimumLength = 2)] string Name, [property: Required, EmailAddress, MaxLength(254)] string SupportEmail, [property: Required, MaxLength(500)] string WelcomeMessage);
+public record SettingsRequest([property: Required(ErrorMessage = "Firma adı zorunludur."), StringLength(160, MinimumLength = 2, ErrorMessage = "Firma adı 2 ile 160 karakter arasında olmalıdır.")] string Name, [property: Required(ErrorMessage = "Destek e-posta adresi zorunludur."), EmailAddress(ErrorMessage = "Geçerli bir destek e-posta adresi girin."), MaxLength(254, ErrorMessage = "Destek e-posta adresi en fazla 254 karakter olmalıdır.")] string SupportEmail, [property: Required(ErrorMessage = "Karşılama mesajı zorunludur."), MaxLength(500, ErrorMessage = "Karşılama mesajı en fazla 500 karakter olmalıdır.")] string WelcomeMessage)
+{
+    public SettingsRequest Normalize()
+    {
+        Input.Validate(this);
+        var normalized = this with { Name = Name.Trim() };
+        Input.Validate(normalized);
+        return normalized;
+    }
+}
 
 public static class TenantEndpoints
 {
@@ -16,8 +25,8 @@ public static class TenantEndpoints
             return Results.Ok(new { tenant.Name, tenant.Slug, settings.SupportEmail, settings.WelcomeMessage });
         }).RequireAuthorization();
         app.MapPut("/api/tenant", async (SettingsRequest dto, AppDbContext db) => {
-            Input.Validate(dto); var tenant = await db.Tenants.SingleAsync(); var settings = await db.TenantSettings.SingleAsync();
-            tenant.Name = dto.Name.Trim(); settings.SupportEmail = dto.SupportEmail; settings.WelcomeMessage = dto.WelcomeMessage.Trim();
+            dto = dto.Normalize(); var tenant = await db.Tenants.SingleAsync(); var settings = await db.TenantSettings.SingleAsync();
+            tenant.Name = dto.Name; settings.SupportEmail = dto.SupportEmail; settings.WelcomeMessage = dto.WelcomeMessage.Trim();
             await db.SaveChangesAsync(); return Results.NoContent();
         }).RequireAuthorization(p => p.RequireRole(Roles.Admin));
     }

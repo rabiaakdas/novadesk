@@ -6,8 +6,26 @@ using NovaDesk.Api.Modules.Identity;
 
 namespace NovaDesk.Api.Modules.Tickets;
 
-public record CreateTicketRequest([property: Required, StringLength(200, MinimumLength = 5)] string Title, [property: Required, StringLength(10000, MinimumLength = 10)] string Description, Guid CategoryId, [property: EnumDataType(typeof(TicketPriority))] TicketPriority Priority);
-public record EditTicketRequest([property: Required, StringLength(200, MinimumLength = 5)] string Title, [property: Required, StringLength(10000, MinimumLength = 10)] string Description, Guid CategoryId, [property: EnumDataType(typeof(TicketPriority))] TicketPriority Priority, Guid Version);
+public record CreateTicketRequest([property: Required(ErrorMessage = "Talep başlığı zorunludur."), StringLength(200, MinimumLength = 5, ErrorMessage = "Talep başlığı 5 ile 200 karakter arasında olmalıdır.")] string Title, [property: Required(ErrorMessage = "Talep açıklaması zorunludur."), StringLength(10000, MinimumLength = 10, ErrorMessage = "Talep açıklaması 10 ile 10.000 karakter arasında olmalıdır.")] string Description, Guid CategoryId, [property: EnumDataType(typeof(TicketPriority), ErrorMessage = "Geçerli bir talep önceliği seçin.")] TicketPriority Priority)
+{
+    public CreateTicketRequest Normalize()
+    {
+        Input.Validate(this);
+        var normalized = this with { Title = Title.Trim(), Description = Description.Trim() };
+        Input.Validate(normalized);
+        return normalized;
+    }
+}
+public record EditTicketRequest([property: Required(ErrorMessage = "Talep başlığı zorunludur."), StringLength(200, MinimumLength = 5, ErrorMessage = "Talep başlığı 5 ile 200 karakter arasında olmalıdır.")] string Title, [property: Required(ErrorMessage = "Talep açıklaması zorunludur."), StringLength(10000, MinimumLength = 10, ErrorMessage = "Talep açıklaması 10 ile 10.000 karakter arasında olmalıdır.")] string Description, Guid CategoryId, [property: EnumDataType(typeof(TicketPriority), ErrorMessage = "Geçerli bir talep önceliği seçin.")] TicketPriority Priority, Guid Version)
+{
+    public EditTicketRequest Normalize()
+    {
+        Input.Validate(this);
+        var normalized = this with { Title = Title.Trim(), Description = Description.Trim() };
+        Input.Validate(normalized);
+        return normalized;
+    }
+}
 public record StatusRequest([property: EnumDataType(typeof(TicketStatus))] TicketStatus Status, Guid Version);
 public record AssignRequest(Guid? UserId, Guid Version);
 public record CommentRequest([property: Required, StringLength(4000, MinimumLength = 1)] string Body);
@@ -97,9 +115,9 @@ public static partial class TicketEndpoints
             return Results.Ok(new { ticket, comments, history, creator, tags });
         });
         g.MapPost("/", async (CreateTicketRequest dto, AppDbContext db, CurrentUser current) => {
-            Input.Validate(dto);
+            dto = dto.Normalize();
             if (!await db.Categories.AnyAsync(c => c.Id == dto.CategoryId)) throw new AppException(400, "Geçerli bir kategori seçin.");
-            var t = new Ticket { TenantId = current.TenantId, CreatedByUserId = current.UserId, Title = dto.Title.Trim(), Description = dto.Description.Trim(), Priority = dto.Priority, CategoryId = dto.CategoryId };
+            var t = new Ticket { TenantId = current.TenantId, CreatedByUserId = current.UserId, Title = dto.Title, Description = dto.Description, Priority = dto.Priority, CategoryId = dto.CategoryId };
             db.Tickets.Add(t); History(db, t, current, "Created", "Destek talebi oluşturuldu."); await db.SaveChangesAsync();
             return Results.Created($"/api/tickets/{t.Id}", t);
         });
@@ -108,8 +126,8 @@ public static partial class TicketEndpoints
             if (t.Status == TicketStatus.Closed || (http.User.IsInRole(Roles.Customer) && t.Status != TicketStatus.Open)) throw new AppException(400, "Talep bu durumda düzenlenemez.");
             var category = await db.Categories.SingleOrDefaultAsync(c => c.Id == dto.CategoryId)
                 ?? throw new AppException(400, "Geçerli bir kategori seçin.");
-            var title = dto.Title.Trim(); var description = dto.Description.Trim();
-            Input.Validate(dto with { Title = title, Description = description });
+            dto = dto.Normalize();
+            var title = dto.Title; var description = dto.Description;
             CheckVersion(t, dto.Version);
             var changes = new List<(string Field, string? OldValue, string? NewValue, string Detail)>();
             if (t.Title.Trim() != title) changes.Add(("Title", t.Title.Trim(), title, "Talep başlığı güncellendi."));
