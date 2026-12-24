@@ -28,13 +28,13 @@ Tamamlanan ND-001–007, ND-009–020, ND-025 ve ND-026 yeniden açılmaz. ND-00
 | [ND-023](#nd-023) | Kalıcı recovery mekanizması | P2 | Analiz gerekli | 2 |
 | [ND-024](#nd-024) | Gerçek tarayıcı cookie yarış testleri | P1 | Açık doğrulama | 7 |
 | [ND-027](#nd-027) | Sekmeler arası refresh koordinasyonu | P2 | Analiz gerekli | 2 |
-| [ND-028](#nd-028) | Normalize edilmiş girdi doğrulaması | P2 | Açık | 1 |
+| [ND-028](#nd-028) | Normalize edilmiş girdi doğrulaması | P2 | Tamamlandı | 1 |
 | [ND-029](#nd-029) | Atama ve personel pasifleştirme tutarlılığı | P2 | Risk doğrulaması gerekli | 2 |
 | [ND-030](#nd-030) | Eşzamanlı duplicate kullanıcı hata sözleşmesi | P2 | Risk doğrulaması gerekli | 1 |
 | [ND-031](#nd-031) | Tenant write guard kapsamı | P2 | Risk doğrulaması gerekli | 2 |
 | [ND-032](#nd-032) | Özel not commit sonrası response güvenilirliği | P2 | Risk doğrulaması gerekli | 2 |
 | [ND-033](#nd-033) | Büyüyen koleksiyonların sınırlandırılması | P2 | Analiz gerekli | 6 |
-| [ND-034](#nd-034) | Talep bulunabilirliği ve sorgu deneyimi | P2 | Ürün adayı — Should Have | 6 |
+| [ND-034](#nd-034) | Talep bulunabilirliği ve sorgu deneyimi | P2 | Kısmen tamamlandı — kategori filtresi; kalan kapsam açık | 6 |
 | [ND-035](#nd-035) | Request cancellation aktarımı | P2 | Açık | 3 |
 | [ND-036](#nd-036) | Etiket ve ayar eşzamanlı düzenleme politikası | P2 | Karar gerekli | 2 |
 | [ND-037](#nd-037) | Count/sayfa tutarlılığı ve offset sınırları | P2 | Analiz gerekli | 6 |
@@ -43,7 +43,7 @@ Tamamlanan ND-001–007, ND-009–020, ND-025 ve ND-026 yeniden açılmaz. ND-00
 | [ND-040](#nd-040) | Login response ve tarih runtime doğrulaması | P2 | Açık | 1 |
 | [ND-041](#nd-041) | Identity lockout sonuçlarının ele alınması | P2 | Risk doğrulaması gerekli | 2 |
 | [ND-042](#nd-042) | Güvenlik olayları ve yönetim audit görünümü | P2 | Çekirdek açık; UI adayı — Should Have | 2 |
-| [ND-043](#nd-043) | Talep detay taslaklarının izolasyonu | P2 | Açık | 1 |
+| [ND-043](#nd-043) | Talep detay taslaklarının izolasyonu | P2 | Tamamlandı | 1 |
 | [ND-044](#nd-044) | Pasif atanmış personelin doğru gösterimi | P2 | Açık | 1 |
 | [ND-045](#nd-045) | Yardımcı sorgu hatalarının ayrılması | P2 | Açık | 6 |
 | [ND-046](#nd-046) | Bütün listelerde geçersiz sayfa yönetimi | P2 | Açık | 1 |
@@ -196,7 +196,7 @@ Tamamlanan ND-001–007, ND-009–020, ND-025 ve ND-026 yeniden açılmaz. ND-00
 |---|---|
 | Kategori | Hata düzeltme |
 | Öncelik | P2 |
-| Durum | Açık |
+| Durum | Tamamlandı — 23.12.2026; [PR #17](https://github.com/rabiaakdas/novadesk/pull/17) |
 | Kaynak audit ID'leri | AUD1-001 |
 | Problem / özellik | Bazı oluşturma akışlarında trim öncesi validation sınır kuralını aşındırır. |
 | Beklenen sonuç | Oluşturma ve düzenlemede normalize edilmiş değerler için aynı sınır kuralları. |
@@ -205,6 +205,8 @@ Tamamlanan ND-001–007, ND-009–020, ND-025 ve ND-026 yeniden açılmaz. ND-00
 | Tahmini iş yükü | 0,5–1 kişi-gün |
 | Öğrenilecek kavramlar | Normalization, Validation |
 | Roadmap paketi | 1 |
+
+Teslim: ham ve Trim sonrası doğrulama, ilgili beş DTO için Türkçe DataAnnotations mesajları; 148 yeni test, 157/157 hedefli ve kullanıcı bildirimiyle 9/9 manuel kabul. 01cdc1c → 36b386d. [Gün 17 kanıtları](../workdays/day-017.md).
 
 <a id="nd-029"></a>
 
@@ -304,15 +306,19 @@ Tamamlanan ND-001–007, ND-009–020, ND-025 ve ND-026 yeniden açılmaz. ND-00
 |---|---|
 | Kategori | Ürün / performans |
 | Öncelik | P2 |
-| Durum | Ürün adayı — Should Have |
+| Durum | Kısmen tamamlandı — kategori filtresi 24.12.2026; kalan kapsam açık, Should Have |
 | Kaynak audit ID'leri | AUD1-007,AUD3-008,AUD5-005 |
-| Problem / özellik | Başlık araması her değişimde istek üretir; kategori API filtresi UI'da yok; maliyet ölçülmedi. |
+| Problem / özellik | Başlık araması her değişimde istek üretir; kategori API filtresinin UI eksikliği giderildi; maliyet ölçülmedi. |
 | Beklenen sonuç | Kategoriye erişilebilen, ölçüme dayalı ve gereksiz istekleri azaltan arama deneyimi. |
 | Temel kabul kriterleri | Kategori/query key/page reset doğrulanır; debounce veya uygula seçilir; index öncesi plan ölçülür; tarih/referans/kayıtlı görünüm ayrı onaylanır. |
 | Bağımlılıklar | Gelişmiş referans için ND-061; ürün onayı |
 | Tahmini iş yükü | 2–5 temel; 3–6 ek kapsam kişi-gün |
 | Öğrenilecek kavramlar | Query Plan, Debounce, Query Key |
 | Roadmap paketi | 6 |
+
+Tamamlanan alt kapsam: üç listede kategori seçimi, query key, pagination reset ve kategori hata izolasyonu. 68f4684 → 88d9394, [PR #19](https://github.com/rabiaakdas/novadesk/pull/19); 18 yeni test, 120/120 hedefli ve kullanıcı bildirimiyle 7/7 manuel kabul. [Gün 18](../workdays/day-018.md).
+
+Açık kalan kapsam: debounce/uygula kararı, gelişmiş arama ve ayrı onay gerektiren tarih/referans/kayıtlı görünüm; sorgu maliyeti ve performans değerlendirmesi. Bu alt teslim, kartın veya üç kaynak audit maddesinin bütünüyle kapandığı anlamına gelmez.
 
 <a id="nd-035"></a>
 
@@ -466,7 +472,7 @@ Tamamlanan ND-001–007, ND-009–020, ND-025 ve ND-026 yeniden açılmaz. ND-00
 |---|---|
 | Kategori | Hata düzeltme |
 | Öncelik | P2 |
-| Durum | Açık |
+| Durum | Tamamlandı — 24.12.2026; [PR #18](https://github.com/rabiaakdas/novadesk/pull/18) |
 | Kaynak audit ID'leri | AUD3-001,AUD3-002 |
 | Problem / özellik | Route/refetch ve ortak mutation success taslakları yanlış temizleyebilir. |
 | Beklenen sonuç | Taslakların doğru talebe/işleme bağlı kalması ve ilgisiz başarıyla silinmemesi. |
@@ -476,6 +482,8 @@ Tamamlanan ND-001–007, ND-009–020, ND-025 ve ND-026 yeniden açılmaz. ND-00
 | Öğrenilecek kavramlar | Component Identity, Draft State, Mutation |
 | Roadmap paketi | 1 |
 
+Teslim: talep/session taslak izolasyonu, işlem bazlı temizlik, başlangıç version koruması ve izin kaybında alan/submit engeli. 17. gün 14, 18. gün 9 olmak üzere 23 yeni test; 86/86 hedefli ve kullanıcı bildirimiyle 7/7 manuel kabul. a189273 → a7e7e27. [Gün 18 kanıtları](../workdays/day-018.md).
+
 <a id="nd-044"></a>
 
 ### ND-044 — Pasif atanmış personelin doğru gösterimi
@@ -484,7 +492,7 @@ Tamamlanan ND-001–007, ND-009–020, ND-025 ve ND-026 yeniden açılmaz. ND-00
 |---|---|
 | Kategori | Hata düzeltme |
 | Öncelik | P2 |
-| Durum | Açık |
+| Durum | Açık — başlanmadı; 24.12.2026 tarihinde sonraki iş gününe bırakıldı |
 | Kaynak audit ID'leri | AUD3-003 |
 | Problem / özellik | Aktif katalogda ad yoksa atama mevcutken Atama bekliyor gösterilir. |
 | Beklenen sonuç | Atanmış pasif personelin yanlışlıkla atanmamış gösterilmemesi. |

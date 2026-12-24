@@ -14,6 +14,17 @@ Kartlardaki tasarım eşgüdümü ilişkileri bitiş bağımlılığı değildir
 
 Tahminler kaba kişi-gündür; öğrenme süresi, review kapasitesi ve dış servis kararları ayrıca planlanır. Paylaşılan kapsamlar toplanarak toplam proje süresi çıkarılmaz.
 
+## 23–24 Aralık 2026 ilerleme kaydı
+
+| Görev | İlerleme | Kalan kapsam / kanıt |
+|---|---|---|
+| ND-028 | Tamamlandı; PR #17 | [Gün 17](../workdays/day-017.md): normalize doğrulama ve Türkçe mesajlar |
+| ND-043 | 17. günden devretti; 24 Aralık'ta tamamlandı, PR #18 | [Gün 18](../workdays/day-018.md): taslak/version izolasyonu ve izin kaybı düzeltmesi |
+| ND-034 | Yalnız kategori filtresi tamamlandı; PR #19 | Arama/debounce, ayrı ürün onayı gerektiren gelişmiş kapsam ve performans değerlendirmesi açık |
+| ND-044 | Açık; başlanmadı | Sonraki iş gününe bırakıldı |
+
+Diğer görevlerin durumları ve production kabul kapıları değişmedi. Hedefli testler tam regresyon olarak sayılmadı. PR #18/#19 için main CI sonucu doğrulanmadı; PR CI başarıları kullanıcı bildirimidir.
+
 ## 1. Stabilizasyon ve hata düzeltmeleri
 
 Görevler: ND-028, ND-030, ND-040, ND-043, ND-044, ND-046, ND-057.
@@ -141,7 +152,7 @@ Microservices ve Kubernetes şimdilik kapsam dışıdır. Yeni kalıcı görev a
 
 ## Görev seçimi ve kapanış
 
-İlk seçim için küçük hata işleri (ND-028/043/044/046/057), yüksek etkili risk doğrulamaları (ND-029/031/039) ve bir test altyapısı işi (ND-052/024) kapasiteye göre birlikte ele alınabilir; hepsi aynı haftaya taahhüt edilmez. Ürün kartı seçilmeden kullanıcı ihtiyacı onaylanır.
+Sonraki seçim için kalan küçük hata işleri (ND-044/046/057), yüksek etkili risk doğrulamaları (ND-029/031/039) ve bir test altyapısı işi (ND-052/024) kapasiteye göre birlikte ele alınabilir; hepsi aynı haftaya taahhüt edilmez. Ürün kartı seçilmeden kullanıcı ihtiyacı onaylanır.
 
 Her görev kapanışında kaynak audit ID'leri korunur; ilgili kabul kanıtı, regresyon, review ve kalan sınırlar kaydedilir. Birleşik görevin yalnız bir alt kapsamı tamamlanırsa bütün audit ID'leri kapandı sayılmaz. Yeni bulgu ayrı ID ile izlenir; geçmiş rapor yeniden yazılmaz.
 

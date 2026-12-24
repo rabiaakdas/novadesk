@@ -240,6 +240,8 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 
 **21 Aralık 2026 ND-019:** EDU-007 ardından refresh hata sınıflandırması, runtime response validation ve mevcut güvenli logout üzerinden blocked recovery tamamlandı. **190 mevcut + 52 yeni = 242/242 hedefli test**, typecheck/lint/build/diff başarılı; **6/6 manuel kabul**, Code Review ve **34,3 saniyelik frontend Docker build** kullanıcı bildirimidir. PR #16 başarılı PR CI sonrası merge edildi; **merge sonrası main CI sonucu henüz bildirilmedi**. Kesin tam regresyon toplamı türetilmedi. [Gün 15 raporu](docs/workdays/day-015.md) · [25 kavramlık sözlük](docs/learning/day-015-glossary.md).
 
+**23–24 Aralık 2026 — Gün 17 ve 18:** ND-028 ve ND-043 tamamlandı. ND-034'ün yalnız kategori filtresi kapsamı tamamlandı; ND-044 açık ve başlanmadı. Gün 17'de 162 yeni otomatik test, kullanıcı bildirimiyle 9 manuel kontrol ve 1 merge; Gün 18'de 27 yeni otomatik test, kullanıcı bildirimiyle 14 manuel kontrol ve 2 merge raporlandı. Hedefli sonuçlar ND-028 için 157/157, ND-043 için önce 77/77 ardından 86/86, kategori filtresi için 120/120'dir; tam regresyon değildir. PR #17–19 yerel Git geçmişinde doğrulandı. PR CI başarıları ve ND-028 main CI başarısı kullanıcı bildirimidir; PR #18/#19 merge sonrası main CI doğrulanmadı. [Gün 17](docs/workdays/day-017.md) · [Gün 18](docs/workdays/day-018.md).
+
 ## Günlük gelişim takibi
 
 | Gün | Tarih | Konu | Durum | Günlük rapor | Teknik sözlük |
@@ -260,6 +262,8 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 | 014 | 18.12.2026 | Kısaltılmış akşam mesaisi, haftalık teknik değerlendirme ve üçüncü hafta kapanışı | Tamamlandı; ND-019 gelecek haftaya devretti | [Day 014 raporu](docs/workdays/day-014.md) | [Day 014 sözlüğü](docs/learning/day-014-glossary.md) |
 | 015 | 21.12.2026 | EDU-007, ND-019 refresh hata dayanıklılığı ve güvenli recovery | Tamamlandı | [Day 015 raporu](docs/workdays/day-015.md) | [Day 015 sözlüğü](docs/learning/day-015-glossary.md) |
 | 016 | 22.12.2026 | AUDIT-001–005 ve PLAN-001; teknik denetimler ve geliştirme planlaması | Tamamlandı | [Day 016 raporu](docs/workdays/day-016.md) | [Day 016 sözlüğü](docs/learning/day-016-glossary.md) |
+| 017 | 23.12.2026 | ND-028 teslimi ve ertesi güne devreden ND-043 taslak izolasyonu | Gün tamamlandı; ND-043 devretti | [Day 017 raporu](docs/workdays/day-017.md) | [Day 017 sözlüğü](docs/learning/day-017-glossary.md) |
+| 018 | 24.12.2026 | ND-043 teslimi ve ND-034 kategori filtresi alt kapsamı | Gün tamamlandı; ND-034 kalan kapsam açık | [Day 018 raporu](docs/workdays/day-018.md) | [Day 018 sözlüğü](docs/learning/day-018-glossary.md) |
 
 Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçlar ve bağımsız kodlama performansı hakkında doğrulanmamış başarı iddiası yapılmaz. ND-001, ND-002, ND-004 ve ND-005 main'e merge edildi; ND-003 aynı commit üzerinde başarılı CI yeniden çalıştırmasıyla sonuçlandı. Üçüncü gün Daily Stand-up, EDU-001, ND-006, ND-007, QA-001, REV-001 ve EOD-003 tamamlandı; toplam 480 dakika tahmini simülasyon planıdır, ölçülmüş süre değildir. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
 
@@ -314,6 +318,10 @@ PLAN-001, bu oturumdaki beş denetimin 58 inceleme maddesini 55 benzersiz görev
 | ND-021 | Yerel .NET SDK/runtime güvenlik bakımı. | Analiz tamamlandı; kurulum/güncelleme uygulanmadı, bakım açık. [Gün 10](docs/workdays/day-010.md) |
 | ND-025 | Auth concurrency CI barrier blokajı. | Tamamlandı — asenkron polling; [Gün 12](docs/workdays/day-012.md). |
 | ND-026 | UUID desteği bulunmadığında BroadcastChannel başlatma hatasının izolasyonu. | Tamamlandı — [PR #15](https://github.com/rabiaakdas/novadesk/pull/15); [Gün 13](docs/workdays/day-013.md). |
+| ND-028 | Normalize edilmiş girdi doğrulaması ve ilgili DTO mesajlarının Türkçeleştirilmesi. | Tamamlandı — [PR #17](https://github.com/rabiaakdas/novadesk/pull/17). |
+| ND-034 | Talep bulunabilirliği ve sorgu deneyimi. | Kategori filtresi tamamlandı — [PR #19](https://github.com/rabiaakdas/novadesk/pull/19); kalan kapsam açık. |
+| ND-043 | Talep detay taslaklarının izolasyonu. | Tamamlandı — [PR #18](https://github.com/rabiaakdas/novadesk/pull/18). |
+| ND-044 | Pasif atanmış personelin doğru gösterimi. | Açık; başlanmadı, sonraki iş gününe bırakıldı. |
 | EDU-005 | Session revocation, rotation ve auth transition. | Tamamlandı — [Gün 11](docs/workdays/day-011.md). |
 | EDU-006 | Cross-Tab Session Management ve ortak cookie alanı. | Tamamlandı — [Gün 12](docs/workdays/day-012.md). |
 | EDU-004 | Authentication, session ve cache eğitimi. | Tamamlandı — [Gün 8](docs/workdays/day-008.md); bağımsız yeterlilik ölçümü değildir. |
