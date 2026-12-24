@@ -66,20 +66,20 @@ test('normal refresh keeps mutation and original body in current generation', as
 
 // Evaluate the actual production components without pretending to render a DOM.
 const require = createRequire(import.meta.url);
-function production(name: string, client: QueryClient) {
+function production(name: string, client: QueryClient, ticketId = 'ticket-a') {
   const options: SessionMutationOptions<unknown, unknown>[] = []; const effects: string[] = [];
-  const react = { useState: (value: unknown) => [value, () => effects.push('form/message')], useRef: (value: unknown) => ({current:value}), useSyncExternalStore: (_s: unknown,get:()=>unknown)=>get() };
+  const react = { useState: (value: unknown) => [value, () => effects.push(value === false ? 'editing' : value === '' ? 'comment' : 'form/message')], useRef: (value: unknown) => ({current:value}), useSyncExternalStore: (_s: unknown,get:()=>unknown)=>get() };
   const hook = (value: SessionMutationOptions<unknown,unknown>) => { options.push(value); return {mutate:()=>{},reset:()=>{},isPending:false,error:null,isSuccess:false}; };
   const jsx = (type: unknown, props: unknown) => ({type,props});
   const code=ts.transpileModule(readFileSync(new URL(name,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
   const module={exports:{} as Record<string,(props?:unknown)=>unknown>};
-  const dependencies: Record<string,unknown>={react, 'react/jsx-runtime':{jsx,jsxs:jsx}, '@tanstack/react-query':{useQueryClient:()=>client,useQuery:()=>({isPending:true,data:{isWatching:false}}),useIsFetching:()=>0},'react-router-dom':{useNavigate:()=>()=>effects.push('navigation'),useParams:()=>({id:'ticket-a'}),Link:()=>null},'./useSessionMutation':{useSessionMutation:hook},'./api':apiModule,'./internalNotes':notes,'./watchlist':watches,'./tags':tags};
+  const dependencies: Record<string,unknown>={react, 'react/jsx-runtime':{jsx,jsxs:jsx}, '@tanstack/react-query':{useQueryClient:()=>client,useQuery:()=>({isPending:true,data:{isWatching:false}}),useIsFetching:()=>0},'react-router-dom':{useNavigate:()=>()=>effects.push('navigation'),useParams:()=>({id:ticketId}),Link:()=>null},'./useSessionMutation':{useSessionMutation:hook},'./api':apiModule,'./internalNotes':notes,'./watchlist':watches,'./tags':tags};
   vm.runInNewContext(code,{module,exports:module.exports,require:(id:string)=>id in dependencies?dependencies[id]:id==='lucide-react'?new Proxy({},{get:()=>()=>null}):id.startsWith('./')?{}:require(id)});
   return {options,effects,components:module.exports};
 }
 const cases=[['./pages.tsx','CreateTicket',{title:'new'}],['./pages.tsx','TicketDetailPage',{path:'/comments',body:{body:'comment'}}],['./pages.tsx','UserManagement',{body:{displayName:'name'}}],['./pages.tsx','TenantSettings',{name:'tenant'}],['./pages.tsx','Profile',{currentPassword:'synthetic',newPassword:'synthetic-new'}],['./TagPanels.tsx','TagManagement',{method:'POST',name:'tag'}],['./TagPanels.tsx','TicketTagsPanel',{ids:[],version:'v'}],['./TicketInternalNotesPanel.tsx','TicketInternalNotesPanel','note'],['./TicketWatchButton.tsx','TicketWatchButton',true]] as const;
-function getProduction(file:string,name:string,client:QueryClient) {
-  const p=production(file,client); const tree=p.components[name]({ticket:{id:'00000000-0000-0000-0000-000000000001',status:'Open',version:'v'},ticketId:'ticket-a',tags:[]});
+function getProduction(file:string,name:string,client:QueryClient,ticketId = 'ticket-a') {
+  const p=production(file,client,ticketId); const tree=p.components[name]({ticket:{id:'00000000-0000-0000-0000-000000000001',status:'Open',version:'v'},ticketId:'ticket-a',tags:[]});
   if (!p.options.length) { const child=tree as {type:(props:unknown)=>unknown;props:unknown};child.type(child.props); }
   assert.equal(p.options.length,1,name);return p;
 }
@@ -124,4 +124,34 @@ test('production hook cleanup cannot unlock newer operation; stale UI state hidd
   await assert.rejects(pending[0],SessionScopeError);assert.equal(busy,true);assert.equal(cleaned,0);
   second.resolve('new');await pending[1];assert.equal(busy,false);assert.equal(cleaned,1);
   login();const view=module.exports.useSessionMutation(options);assert.equal(view.isSuccess,false);assert.equal(view.error,null);client.clear();
+});
+
+for (const [path, expected] of [['/comments', 1], ['', 1], ['/status', 0], ['/assignment', 0]] as const) test('detail success only clears its own form: '+path, async () => {
+  login(); const client = new QueryClient(); const p = getProduction('./pages.tsx', 'TicketDetailPage', client);
+  try {
+    await p.options[0].onSuccess?.({}, { path, body: {} }, captureMutation(p.options[0], {}).context);
+    assert.equal(p.effects.length, expected); assert.deepEqual(p.effects, path === '/comments' ? ['comment'] : path === '' ? ['editing'] : []);
+  } finally { client.clear(); }
+});
+test('detail failed mutation preserves form state', async () => {
+  login(); const client = new QueryClient(); const p = getProduction('./pages.tsx', 'TicketDetailPage', client);
+  const original = fetch; globalThis.fetch = async () => Response.json({ title: 'Çakışma' }, { status: 409 });
+  try {
+    await assert.rejects(new MutationObserver(client, sessionMutationOptions<unknown, unknown>()).mutate(captureMutation<unknown, unknown>(p.options[0], { method: 'PUT', body: { version: 'v1' } })), ApiError);
+    assert.equal(p.effects.length, 0);
+  } finally { globalThis.fetch = original; client.clear(); }
+});
+test('late detail completion keeps the new ticket component state untouched', async () => {
+  login(); const client = new QueryClient();
+  const oldPage = getProduction('./pages.tsx', 'TicketDetailPage', client);
+  const gate = deferred<Response>(); const original = fetch;
+  globalThis.fetch = async () => gate.promise;
+  const pending = new MutationObserver(client, sessionMutationOptions<unknown, unknown>()).mutate(captureMutation<unknown, unknown>(oldPage.options[0], { path: '/comments', body: { body: 'old comment' } }));
+  await Promise.resolve(); await Promise.resolve();
+  const newPage = getProduction('./pages.tsx', 'TicketDetailPage', client, 'ticket-b');
+  try {
+    gate.resolve(Response.json({})); await pending;
+    assert.deepEqual(oldPage.effects, ['comment']);
+    assert.deepEqual(newPage.effects, []);
+  } finally { globalThis.fetch = original; client.clear(); }
 });
