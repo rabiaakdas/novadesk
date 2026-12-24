@@ -54,3 +54,16 @@ test('same-scope token refresh preserves guarded request behavior',async()=>{
   globalThis.fetch=async url=>{if(url==='/api/auth/refresh')return Response.json({user,accessToken:'renewed',expiresAt:'2099-01-01T00:00:00Z'});calls++;return calls===1?Response.json({title:'Expired'},{status:401}):Response.json({isWatching:false});};
   try{assert.deepEqual(await watchQuery(scope,'id').queryFn(),{isWatching:false});assert.equal(calls,2);}finally{globalThis.fetch=original;auth.set(null);}
 });
+
+test('watched category request and cache key preserve personal scope and other filters', async () => {
+  const original = fetch; login(); const scope = watchScope(user);
+  const categoryId = 'c2ae77a8-679f-46e0-809d-9bce847db9c3';
+  const selected = watchedTicketsQuery(scope, { ...filters, categoryId });
+  assert.notDeepEqual(selected.queryKey, watchedTicketsQuery(scope, filters).queryKey);
+  globalThis.fetch = async url => {
+    const params = new URL(String(url), 'https://example.test').searchParams;
+    for (const [key, value] of Object.entries({ categoryId, watched: 'true', mine: 'false', search: 'talep', status: 'Closed', priority: 'High', assignment: 'assignedToMe', tagId: 'tag' })) assert.equal(params.get(key), value);
+    return Response.json({ items: [], total: 0 });
+  };
+  try { await selected.queryFn(); } finally { globalThis.fetch = original; auth.set(null); }
+});

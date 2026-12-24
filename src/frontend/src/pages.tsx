@@ -35,10 +35,11 @@ export function TicketList({ mine = false, watched = false }: { mine?: boolean; 
 }
 function TicketListContent({ mine, watched, user }: { mine: boolean; watched: boolean; user: User }) {
   const [scope] = useState(() => watchScope(user));
-  const [filters, setFilters] = useState<TicketFilters>({ search: '', status: '', priority: '', assignment: '', tagId: '', page: 1 });
-  const { search, status, priority, assignment, page, tagId = '' } = filters;
+  const [filters, setFilters] = useState<TicketFilters>({ search: '', status: '', priority: '', assignment: '', tagId: '', categoryId: '', page: 1 });
+  const { search, status, priority, assignment, page, tagId = '', categoryId = '' } = filters;
   const role = auth.get()?.user.role;
   const showAssignment = canFilterAssignment(role);
+  const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories') });
   const agents = useQuery({ queryKey: ['agents'], queryFn: () => api<Agent[]>('/agents'), enabled: showAssignment });
   const showTags = canUseTags(role);
   const tags = useQuery({ queryKey: tagQueryKey, queryFn: () => api<Tag[]>('/tags'), enabled: showTags });
@@ -56,6 +57,7 @@ function TicketListContent({ mine, watched, user }: { mine: boolean; watched: bo
         <SlidersHorizontal size={18} className="muted"/>
         <select aria-label="Duruma göre filtrele" value={status} onChange={e => changeFilters({ status: e.target.value })}><option value="">Tüm durumlar</option>{Object.entries(statusLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         <select aria-label="Önceliğe göre filtrele" value={priority} onChange={e => changeFilters({ priority: e.target.value })}><option value="">Tüm öncelikler</option>{Object.entries(priorityLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <select aria-label="Kategoriye göre filtrele" value={categoryId} disabled={categories.isPending || categories.isError} onChange={e => changeFilters({ categoryId: e.target.value })}><option value="">Tüm kategoriler</option>{categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
         {showAssignment && <select className="assignment-select" aria-label="Atamaya göre filtrele" value={assignment} onChange={e => changeFilters({ assignment: e.target.value })}>
           <option value="">Tüm atamalar</option>
           <option value="unassigned">Atanmamış talepler</option>
@@ -66,6 +68,8 @@ function TicketListContent({ mine, watched, user }: { mine: boolean; watched: bo
         </select>}
         {showTags && <select aria-label="Etikete göre filtrele" value={tagId} disabled={tags.isPending || tags.isError} onChange={e => changeFilters({ tagId: e.target.value })}><option value="">Tüm etiketler</option>{tags.data?.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</select>}
       </div>
+      {categories.isPending && <p className="assignment-feedback muted" role="status">Kategoriler yükleniyor…</p>}
+      {categories.error && <div className="assignment-feedback error" role="alert">Kategoriler yüklenemedi. <button disabled={categories.isFetching} onClick={() => { void categories.refetch(); }}>Tekrar dene</button><button onClick={() => changeFilters({ categoryId: '' })}>Kategori filtresini temizle</button></div>}
       {showTags && tags.isPending && <p className="assignment-feedback muted" role="status">Etiketler yükleniyor…</p>}
       {showTags && tags.error && <div className="assignment-feedback error" role="alert">Etiketler yüklenemedi. <button disabled={tags.isFetching} onClick={() => { void tags.refetch(); }}>Tekrar dene</button><button onClick={() => changeFilters({ tagId: '' })}>Etiket filtresini temizle</button></div>}
       {showAssignment && agents.isPending && <p className="assignment-feedback muted" role="status">Personel listesi yükleniyor…</p>}

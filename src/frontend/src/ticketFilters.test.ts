@@ -70,3 +70,92 @@ test('existing tickets prefix invalidation reaches all assignment variants', asy
     for (const key of keys) assert.equal(client.getQueryState(key)?.isInvalidated, true);
   } finally { client.clear(); }
 });
+
+const categoryId = 'c2ae77a8-679f-46e0-809d-9bce847db9c3';
+for (const role of ['Admin', 'SupportAgent', 'Customer'] as const) for (const mine of [false, true]) test('category combines filters for '+role+' mine='+mine, () => {
+  const p = paramsOf(ticketListQuery({ ...initial, categoryId, search: 'a & b', status: 'Open', priority: 'High', assignment: 'assignedToMe', tagId: 'tag', page: 2 }, mine, role).path);
+  for (const [key, value] of Object.entries({ categoryId, search: 'a & b', status: 'Open', priority: 'High', mine: String(mine), page: '2' })) assert.equal(p.get(key), value);
+  assert.equal(p.get('assignment'), role === 'Customer' ? null : 'assignedToMe');
+  assert.equal(p.get('tagId'), role === 'Customer' ? null : 'tag');
+  assert.equal(p.has('watched'), false);
+});
+test('all categories omits parameter and resets page without losing other filters', () => {
+  const previous = Object.freeze({ ...initial, categoryId, search: 'keep', tagId: 'tag', page: 4 });
+  const cleared = updateTicketFilters(previous, { categoryId: '' });
+  assert.equal(cleared.page, 1); assert.equal(cleared.search, 'keep'); assert.equal(cleared.tagId, 'tag');
+  assert.equal(previous.page, 4);
+  assert.equal(paramsOf(ticketListQuery(cleared, false, 'Admin').path).has('categoryId'), false);
+  assert.equal(paramsOf(ticketListQuery(initial, false, 'Admin').path).has('categoryId'), false);
+  assert.equal(updateTicketFilters(previous, { categoryId: 'other' }).page, 1);
+});
+test('category query keys are distinct and existing prefix invalidation reaches them', async () => {
+  const client = new QueryClient();
+  const keys = ['', categoryId, 'other'].map(categoryId => ticketListQuery({ ...initial, categoryId }, false, 'Admin').queryKey);
+  try {
+    assert.equal(new Set(keys.map(k => JSON.stringify(k))).size, 3);
+    keys.forEach((key, i) => client.setQueryData(key, i));
+    await client.invalidateQueries({ queryKey: ['tickets'] });
+    keys.forEach(key => assert.equal(client.getQueryState(key)?.isInvalidated, true));
+  } finally { client.clear(); }
+});
+
+// Execute the production list with controlled hooks, without claiming browser/DOM coverage.
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+import * as apiModule from './api.ts';
+import * as filterModule from './ticketFilters.ts';
+import * as watchModule from './watchlist.ts';
+import * as tagModule from './tags.ts';
+type ListElement = { type: unknown; props: Record<string, unknown> };
+function listElements(value: unknown): ListElement[] {
+  if (Array.isArray(value)) return value.flatMap(listElements);
+  if (!value || typeof value !== 'object' || !('props' in value)) return [];
+  const node = value as ListElement; return [node, ...listElements(node.props.children)];
+}
+for (const mode of ['all', 'mine', 'watched']) for (const state of ['success', 'pending', 'error']) test('production category filter '+mode+'/'+state, async () => {
+  const user = { id: 'user', tenantId: 'tenant', displayName: 'Demo', email: 'demo@example.test', role: 'Admin' as const };
+  apiModule.auth.set({ user, accessToken: 'synthetic', expiresAt: '' });
+  let filters: TicketFilters = { ...initial, page: 4 };
+  let categoryQuery: { queryFn: () => Promise<unknown> } | undefined; let retries = 0;
+  const jsx = (type: unknown, props: Record<string, unknown>) => ({ type, props });
+  const deps: Record<string, unknown> = {
+    react: { useState: (value: unknown) => typeof value === 'function' ? [value(), () => {}] : [filters, (update: (old: TicketFilters) => TicketFilters) => { filters = update(filters); }] },
+    'react/jsx-runtime': { jsx, jsxs: jsx },
+    './api': apiModule, './ticketFilters': filterModule, './watchlist': watchModule, './tags': tagModule,
+    '@tanstack/react-query': { useQuery: (query: { queryKey: string[]; queryFn: () => Promise<unknown> }) => {
+      if (query.queryKey[0] === 'categories') {
+        categoryQuery = query;
+        return { data: state === 'success' ? [{ id: categoryId, name: 'Teknik destek' }] : undefined, isPending: state === 'pending', isError: state === 'error', error: state === 'error' ? new Error('failure') : null, refetch: () => { retries++; } };
+      }
+      if (query.queryKey[0] === 'tickets') return { data: { items: [{ id: 'ticket' }], total: 50 }, isPending: false, isFetching: false };
+      return { data: [], isSuccess: true };
+    } },
+  };
+  const source = ts.transpileModule(readFileSync(new URL('./pages.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+  const module = { exports: {} as { list: (props: object) => unknown } };
+  vm.runInNewContext(source + '\nmodule.exports.list = TicketListContent;', { module, exports: module.exports, require: (name: string) => deps[name] ?? {} });
+  const original = globalThis.fetch;
+  try {
+    const nodes = listElements(module.exports.list({ mine: mode === 'mine', watched: mode === 'watched', user }));
+    const select = nodes.find(n => n.props['aria-label'] === 'Kategoriye göre filtrele')!;
+    assert.ok(select); assert.equal(select.props.value, '');
+    assert.equal(select.props.disabled, state !== 'success');
+    assert.ok(listElements(select).some(n => n.props.children === 'Tüm kategoriler'));
+    assert.ok(nodes.some(n => typeof n.type === 'function' && n.type.name === 'TicketTable'));
+    globalThis.fetch = async url => { assert.equal(url, '/api/categories'); return Response.json([{ id: categoryId, name: 'Teknik destek' }]); };
+    assert.deepEqual(await categoryQuery!.queryFn(), [{ id: categoryId, name: 'Teknik destek' }]);
+    if (state === 'success') {
+      assert.ok(listElements(select).some(n => n.props.value === categoryId && n.props.children === 'Teknik destek'));
+      (select.props.onChange as (event: object) => void)({ target: { value: categoryId } });
+      assert.equal(filters.categoryId, categoryId); assert.equal(filters.page, 1);
+    }
+    if (state === 'error') {
+      const alert = nodes.find(n => n.props.role === 'alert')!;
+      const buttons = listElements(alert).filter(n => n.type === 'button');
+      (buttons[0].props.onClick as () => void)(); assert.equal(retries, 1);
+      filters = { ...filters, categoryId, page: 4 };
+      (buttons[1].props.onClick as () => void)(); assert.equal(filters.categoryId, ''); assert.equal(filters.page, 1);
+    }
+  } finally { globalThis.fetch = original; apiModule.auth.set(null); }
+});
