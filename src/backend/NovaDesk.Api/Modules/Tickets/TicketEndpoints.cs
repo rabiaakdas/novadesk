@@ -30,8 +30,14 @@ public record StatusRequest([property: EnumDataType(typeof(TicketStatus))] Ticke
 public record AssignRequest(Guid? UserId, Guid Version);
 public record CommentRequest([property: Required, StringLength(4000, MinimumLength = 1)] string Body);
 
+public record TicketAssigneeResponse(Guid Id, string DisplayName, bool IsActive);
+
 public static partial class TicketEndpoints
 {
+    public static IQueryable<TicketAssigneeResponse> CurrentAssignee(IQueryable<ApplicationUser> users, Guid tenantId, Guid? userId) =>
+        users.Where(u => u.TenantId == tenantId && u.Id == userId)
+            .Select(u => new TicketAssigneeResponse(u.Id, u.DisplayName, u.IsActive));
+
     public static bool IncludeHistory(IQueryCollection query)
     {
         if (!query.TryGetValue("includeHistory", out var values)) return true;
@@ -112,7 +118,10 @@ public static partial class TicketEndpoints
             var history = includeHistory ? await db.History.Where(c => c.TicketId == id).OrderByDescending(c => c.CreatedAt).Select(c => new { c.Id, c.Action, c.Detail, c.Field, c.OldValue, c.NewValue, c.CreatedAt, actor = db.Users.Where(u => u.Id == c.ActorId).Select(u => u.DisplayName).First() }).ToListAsync() : [];
             var creator = await db.Users.Where(u => u.Id == ticket.CreatedByUserId).Select(u => u.DisplayName).SingleAsync();
             var tags = await (from link in db.TicketTags join tag in db.Tags on link.TagId equals tag.Id where link.TicketId == id orderby tag.NormalizedName, tag.Id select new { tag.Id, tag.Name }).ToListAsync();
-            return Results.Ok(new { ticket, comments, history, creator, tags });
+            var assignee = ticket.AssignedToUserId.HasValue
+                ? await CurrentAssignee(db.Users.AsNoTracking(), ticket.TenantId, ticket.AssignedToUserId).SingleOrDefaultAsync()
+                : null;
+            return Results.Ok(new { ticket, comments, history, creator, tags, assignee });
         });
         g.MapPost("/", async (CreateTicketRequest dto, AppDbContext db, CurrentUser current) => {
             dto = dto.Normalize();

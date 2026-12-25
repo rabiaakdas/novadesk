@@ -68,7 +68,7 @@ import ts from 'typescript';
 import * as apiModule from './api.ts';
 type Element = { type: string | ((props: Record<string, unknown>) => Element); key?: string; props: Record<string, unknown> };
 function draftHarness(file = './pages.tsx') {
-  const states: unknown[] = []; const submissions: unknown[] = []; let cursor = 0; let ticketId = 'a'; let serverTicket: Record<string, unknown> = {};
+  const states: unknown[] = []; const submissions: unknown[] = []; let cursor = 0; let ticketId = 'a'; let serverTicket: Record<string, unknown> = {}; let assignee: unknown; let agents: unknown[] = [];
   const react = {
     useState: (initial: unknown) => { const index = cursor++; if (!(index in states)) states[index] = initial; return [states[index], (next: unknown) => { states[index] = typeof next === 'function' ? next(states[index]) : next; }]; },
     useSyncExternalStore: (_subscribe: unknown, get: () => unknown) => get(),
@@ -81,7 +81,7 @@ function draftHarness(file = './pages.tsx') {
     react, 'react/jsx-runtime': { jsx, jsxs: jsx }, './api': apiModule,
     '@tanstack/react-query': {
       useQueryClient: () => ({ invalidateQueries() {} }),
-      useQuery: ({ queryKey }: { queryKey: string[] }) => ({ data: queryKey[0] === 'ticket' ? { ticket: serverTicket, comments: [], tags: [], creator: 'Demo' } : [], isPending: false }),
+      useQuery: ({ queryKey }: { queryKey: string[] }) => ({ data: queryKey[0] === 'ticket' ? { ticket: serverTicket, comments: [], tags: [], creator: 'Demo', assignee } : queryKey[0] === 'agents' ? agents : [], isPending: false }),
     },
     './useSessionMutation': { useSessionMutation: () => ({ isPending: false, error: null, mutate(body: unknown) { submissions.push(body); } }) },
     'react-router-dom': { useParams: () => ({ id: ticketId }) },
@@ -89,7 +89,7 @@ function draftHarness(file = './pages.tsx') {
   };
   // Export the local edit form only in the test VM.
   vm.runInNewContext(code + (file === './pages.tsx' ? '\nmodule.exports.TestEditForm = TicketEditForm; module.exports.TestDetailContent = TicketDetailContent;' : ''), { module, exports: module.exports, require: (id: string) => deps[id] ?? {} });
-  return { states, submissions, setServerTicket: (ticket: Record<string, unknown>) => { serverTicket = ticket; }, setTicket: (id: string) => { ticketId = id; }, render: (name: string, props: Record<string, unknown> = {}) => { cursor = 0; return module.exports[name](props); } };
+  return { states, submissions, setAssignee: (value: unknown) => { assignee = value; }, setAgents: (value: unknown[]) => { agents = value; }, setServerTicket: (ticket: Record<string, unknown>) => { serverTicket = ticket; }, setTicket: (id: string) => { ticketId = id; }, render: (name: string, props: Record<string, unknown> = {}) => { cursor = 0; return module.exports[name](props); } };
 }
 const editTicket = { id: 'a', title: 'Original title', description: 'Original description', categoryId: 'cat-a', priority: 'Normal', version: 'v1' };
 function editFields(tree: Element) { return ((tree.props.children as Element[])[0].props.children as Element); }
@@ -183,4 +183,37 @@ test('permission loss locks dirty form without resetting its draft or version', 
   assert.equal((editFields(tree).props.ticket as typeof editTicket).version, 'v1');
   (tree.props.onSubmit as (event: object) => void)({ preventDefault() {} });
   assert.equal((saved[0] as typeof editTicket).version, 'v1');
+});
+for (const scenario of [
+  { name: 'active', id: 'staff', assignee: { id: 'staff', displayName: 'Aktif Personel', isActive: true }, eligible: true, status: 'Open', role: 'Admin', expected: 'Aktif Personel' },
+  { name: 'inactive closed', id: 'staff', assignee: { id: 'staff', displayName: 'Eski Personel', isActive: false }, eligible: false, status: 'Closed', role: 'Customer', expected: 'Eski Personel (Pasif)' },
+  { name: 'inactive open', id: 'staff', assignee: { id: 'staff', displayName: 'Eski Personel', isActive: false }, eligible: false, status: 'Open', role: 'SupportAgent', expected: 'Eski Personel (Pasif)' },
+  { name: 'changed role', id: 'staff', assignee: { id: 'staff', displayName: 'Rolü Değişen', isActive: true }, eligible: false, status: 'Open', role: 'Admin', expected: 'Rolü Değişen' },
+  { name: 'unresolved', id: 'staff', assignee: null, eligible: false, status: 'Open', role: 'SupportAgent', expected: 'Atanan personel bilgisi alınamadı' },
+  { name: 'legacy response', id: 'staff', assignee: undefined, eligible: false, status: 'Closed', role: 'Admin', expected: 'Atanan personel bilgisi alınamadı' },
+  { name: 'mismatched identity', id: 'staff', assignee: { id: 'other', displayName: 'Yanlış kişi', isActive: true }, eligible: false, status: 'Open', role: 'Admin', expected: 'Atanan personel bilgisi alınamadı' },
+  { name: 'unassigned', id: null, assignee: null, eligible: false, status: 'Open', role: 'Customer', expected: 'Atama bekliyor' },
+] as const) test('detail current assignee independent of eligible catalog: '+scenario.name, () => {
+  auth.set({ accessToken: 'synthetic', expiresAt: '', user: { id: 'u', tenantId: 't', displayName: 'Demo', email: 'demo@example.test', role: scenario.role } });
+  try {
+    const h = draftHarness();
+    h.setServerTicket({ ...editTicket, status: scenario.status, assignedToUserId: scenario.id, createdAt: '2026-12-25T00:00:00Z', updatedAt: '2026-12-25T00:00:00Z' });
+    h.setAssignee(scenario.assignee);
+    h.setAgents(scenario.eligible ? [{ id: 'staff', displayName: 'Catalog name is not the source' }] : []);
+    const nodes = elements(h.render('TestDetailContent', { id: 'a' }));
+    const details = nodes.find(n => n.type === 'dl')!;
+    const children = details.props.children as Element[];
+    const labelIndex = children.findIndex(n => n.props.children === 'Atanan kişi');
+    assert.equal(children[labelIndex + 1].props.children, scenario.expected);
+    const select = nodes.find(n => n.props['aria-label'] === 'Destek personeli atama');
+    if (scenario.status === 'Closed' || scenario.role === 'Customer') assert.equal(select, undefined);
+    else {
+      assert.ok(select);
+      const options = elements(select).filter(n => n.type === 'option');
+      if (scenario.id && !scenario.eligible) {
+        assert.equal(options.find(n => n.props.value === scenario.id)?.props.disabled, true);
+        assert.equal(options.filter(n => !n.props.disabled && n.props.value).length, 0);
+      }
+    }
+  } finally { auth.set(null); }
 });
