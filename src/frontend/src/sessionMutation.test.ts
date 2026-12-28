@@ -73,7 +73,7 @@ function production(name: string, client: QueryClient, ticketId = 'ticket-a') {
   const jsx = (type: unknown, props: unknown) => ({type,props});
   const code=ts.transpileModule(readFileSync(new URL(name,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
   const module={exports:{} as Record<string,(props?:unknown)=>unknown>};
-  const dependencies: Record<string,unknown>={react, 'react/jsx-runtime':{jsx,jsxs:jsx}, '@tanstack/react-query':{useQueryClient:()=>client,useQuery:()=>({isPending:true,data:{isWatching:false}}),useIsFetching:()=>0},'react-router-dom':{useNavigate:()=>()=>effects.push('navigation'),useParams:()=>({id:ticketId}),Link:()=>null},'./useSessionMutation':{useSessionMutation:hook},'./api':apiModule,'./internalNotes':notes,'./watchlist':watches,'./tags':tags};
+  const dependencies: Record<string,unknown>={react, 'react/jsx-runtime':{jsx,jsxs:jsx}, '@tanstack/react-query':{useQueryClient:()=>client,useQuery:(query:{queryKey:string[]})=>({isPending:true,data:query.queryKey[0]==='ticket'?undefined:{isWatching:false}}),useIsFetching:()=>0},'react-router-dom':{useNavigate:()=>()=>effects.push('navigation'),useParams:()=>({id:ticketId}),Link:()=>null},'./useSessionMutation':{useSessionMutation:hook},'./api':apiModule,'./internalNotes':notes,'./watchlist':watches,'./tags':tags};
   vm.runInNewContext(code,{module,exports:module.exports,require:(id:string)=>id in dependencies?dependencies[id]:id==='lucide-react'?new Proxy({},{get:()=>()=>null}):id.startsWith('./')?{}:require(id)});
   return {options,effects,components:module.exports};
 }
