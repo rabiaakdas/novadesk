@@ -14,16 +14,18 @@ Kartlardaki tasarım eşgüdümü ilişkileri bitiş bağımlılığı değildir
 
 Tahminler kaba kişi-gündür; öğrenme süresi, review kapasitesi ve dış servis kararları ayrıca planlanır. Paylaşılan kapsamlar toplanarak toplam proje süresi çıkarılmaz.
 
-## 23–24 Aralık 2026 ilerleme kaydı
+## 23–28 Aralık 2026 ilerleme kaydı
 
 | Görev | İlerleme | Kalan kapsam / kanıt |
 |---|---|---|
 | ND-028 | Tamamlandı; PR #17 | [Gün 17](../workdays/day-017.md): normalize doğrulama ve Türkçe mesajlar |
 | ND-043 | 17. günden devretti; 24 Aralık'ta tamamlandı, PR #18 | [Gün 18](../workdays/day-018.md): taslak/version izolasyonu ve izin kaybı düzeltmesi |
 | ND-034 | Yalnız kategori filtresi tamamlandı; PR #19 | Arama/debounce, ayrı ürün onayı gerektiren gelişmiş kapsam ve performans değerlendirmesi açık |
-| ND-044 | Açık; başlanmadı | Sonraki iş gününe bırakıldı |
+| ND-044 | Tamamlandı; PR #20 | [Gün 19](../workdays/day-019.md) geliştirme; [Gün 20](../workdays/day-020.md) manuel kabul ve inceleme |
+| ND-045 | Tamamlandı; PR #21 | [Gün 20](../workdays/day-020.md): yardımcı sorgu izolasyonu ve duplicate option düzeltmesi |
+| ND-057 | Açık; ertelendi | Ayrı QA çalışmasıyla birlikte sonraki güne bırakıldı; geliştirme yapılmadı |
 
-Diğer görevlerin durumları ve production kabul kapıları değişmedi. Hedefli testler tam regresyon olarak sayılmadı. PR #18/#19 için main CI sonucu doğrulanmadı; PR CI başarıları kullanıcı bildirimidir.
+ND-044/045 için CI ayrıca doğrulanmadı; hedefli testler ve kullanıcı bildirimiyle manuel kabul kaydedildi. Diğer görevlerin durumları ve production kabul kapıları değişmedi. Hedefli testler tam regresyon olarak sayılmadı. PR #18/#19 için main CI sonucu doğrulanmadı; PR CI başarıları kullanıcı bildirimidir.
 
 ## 1. Stabilizasyon ve hata düzeltmeleri
 
@@ -152,7 +154,7 @@ Microservices ve Kubernetes şimdilik kapsam dışıdır. Yeni kalıcı görev a
 
 ## Görev seçimi ve kapanış
 
-Sonraki seçim için kalan küçük hata işleri (ND-044/046/057), yüksek etkili risk doğrulamaları (ND-029/031/039) ve bir test altyapısı işi (ND-052/024) kapasiteye göre birlikte ele alınabilir; hepsi aynı haftaya taahhüt edilmez. Ürün kartı seçilmeden kullanıcı ihtiyacı onaylanır.
+Sonraki seçim için kalan küçük hata işleri (ND-046/057), yüksek etkili risk doğrulamaları (ND-029/031/039) ve bir test altyapısı işi (ND-052/024) kapasiteye göre birlikte ele alınabilir; hepsi aynı haftaya taahhüt edilmez. Ürün kartı seçilmeden kullanıcı ihtiyacı onaylanır.
 
 Her görev kapanışında kaynak audit ID'leri korunur; ilgili kabul kanıtı, regresyon, review ve kalan sınırlar kaydedilir. Birleşik görevin yalnız bir alt kapsamı tamamlanırsa bütün audit ID'leri kapandı sayılmaz. Yeni bulgu ayrı ID ile izlenir; geçmiş rapor yeniden yazılmaz.
 

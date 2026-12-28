@@ -240,7 +240,11 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 
 **21 Aralık 2026 ND-019:** EDU-007 ardından refresh hata sınıflandırması, runtime response validation ve mevcut güvenli logout üzerinden blocked recovery tamamlandı. **190 mevcut + 52 yeni = 242/242 hedefli test**, typecheck/lint/build/diff başarılı; **6/6 manuel kabul**, Code Review ve **34,3 saniyelik frontend Docker build** kullanıcı bildirimidir. PR #16 başarılı PR CI sonrası merge edildi; **merge sonrası main CI sonucu henüz bildirilmedi**. Kesin tam regresyon toplamı türetilmedi. [Gün 15 raporu](docs/workdays/day-015.md) · [25 kavramlık sözlük](docs/learning/day-015-glossary.md).
 
-**23–24 Aralık 2026 — Gün 17 ve 18:** ND-028 ve ND-043 tamamlandı. ND-034'ün yalnız kategori filtresi kapsamı tamamlandı; ND-044 açık ve başlanmadı. Gün 17'de 162 yeni otomatik test, kullanıcı bildirimiyle 9 manuel kontrol ve 1 merge; Gün 18'de 27 yeni otomatik test, kullanıcı bildirimiyle 14 manuel kontrol ve 2 merge raporlandı. Hedefli sonuçlar ND-028 için 157/157, ND-043 için önce 77/77 ardından 86/86, kategori filtresi için 120/120'dir; tam regresyon değildir. PR #17–19 yerel Git geçmişinde doğrulandı. PR CI başarıları ve ND-028 main CI başarısı kullanıcı bildirimidir; PR #18/#19 merge sonrası main CI doğrulanmadı. [Gün 17](docs/workdays/day-017.md) · [Gün 18](docs/workdays/day-018.md).
+**23–24 Aralık 2026 — Gün 17 ve 18:** ND-028 ve ND-043 tamamlandı. ND-034'ün yalnız kategori filtresi kapsamı tamamlandı; 24 Aralık kapanışında ND-044 açık ve başlanmamıştı. Gün 17'de 162 yeni otomatik test, kullanıcı bildirimiyle 9 manuel kontrol ve 1 merge; Gün 18'de 27 yeni otomatik test, kullanıcı bildirimiyle 14 manuel kontrol ve 2 merge raporlandı. Hedefli sonuçlar ND-028 için 157/157, ND-043 için önce 77/77 ardından 86/86, kategori filtresi için 120/120'dir; tam regresyon değildir. PR #17–19 yerel Git geçmişinde doğrulandı. PR CI başarıları ve ND-028 main CI başarısı kullanıcı bildirimidir; PR #18/#19 merge sonrası main CI doğrulanmadı. [Gün 17](docs/workdays/day-017.md) · [Gün 18](docs/workdays/day-018.md).
+
+**25–28 Aralık 2026 — Gün 19 ve 20:** ND-044 geliştirmesi PR #20 ile teslim edildi; 16 yeni test ve 115/115 hedefli sonuç bildirildi. Manuel kabul/inceleme 28 Aralıkta 7/7 ile tamamlandı. ND-045 PR #21 ile tamamlandı: review düzeltmesi dahil 16 yeni test, 110/110 hedefli ve 6/6 manuel kabul. Gün 20 toplamı 13/13 manuel kontroldür. CI ayrıca doğrulanmadı; tam yerel regresyon yapılmadı. [Gün 19](docs/workdays/day-019.md) · [Gün 20](docs/workdays/day-020.md).
+
+**Dördüncü hafta kapanışı (21–25 Aralık):** 5 çalışma günü, PR #16–20, 257 yeni otomatik test ve kullanıcı bildirimiyle 29 manuel kabul. ND-044’ün Gün 20 manuel testleri haftaya dahil değildir. Master Backlog ve yol haritası oluşturuldu. Beşinci hafta 28 Aralıkta başladı; ND-057 ve ayrı QA çalışması sonraki güne bırakıldı. Önceki açık güvenlik ve teknik borçlar korunur.
 
 ## Günlük gelişim takibi
 
@@ -264,6 +268,8 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 | 016 | 22.12.2026 | AUDIT-001–005 ve PLAN-001; teknik denetimler ve geliştirme planlaması | Tamamlandı | [Day 016 raporu](docs/workdays/day-016.md) | [Day 016 sözlüğü](docs/learning/day-016-glossary.md) |
 | 017 | 23.12.2026 | ND-028 teslimi ve ertesi güne devreden ND-043 taslak izolasyonu | Gün tamamlandı; ND-043 devretti | [Day 017 raporu](docs/workdays/day-017.md) | [Day 017 sözlüğü](docs/learning/day-017-glossary.md) |
 | 018 | 24.12.2026 | ND-043 teslimi ve ND-034 kategori filtresi alt kapsamı | Gün tamamlandı; ND-034 kalan kapsam açık | [Day 018 raporu](docs/workdays/day-018.md) | [Day 018 sözlüğü](docs/learning/day-018-glossary.md) |
+| 019 | 25.12.2026 | EDU-011, ND-044 geliştirmesi ve dördüncü hafta kapanışı | Manuel kabul/inceleme Gün 20’ye devretti | [Day 019 raporu](docs/workdays/day-019.md) | [Day 019 sözlüğü](docs/learning/day-019-glossary.md) |
+| 020 | 28.12.2026 | ND-044 kabulü, EDU-012 ve ND-045 teslimi | Tamamlandı; ND-057 ve ayrı QA ertelendi | [Day 020 raporu](docs/workdays/day-020.md) | [Day 020 sözlüğü](docs/learning/day-020-glossary.md) |
 
 Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçlar ve bağımsız kodlama performansı hakkında doğrulanmamış başarı iddiası yapılmaz. ND-001, ND-002, ND-004 ve ND-005 main'e merge edildi; ND-003 aynı commit üzerinde başarılı CI yeniden çalıştırmasıyla sonuçlandı. Üçüncü gün Daily Stand-up, EDU-001, ND-006, ND-007, QA-001, REV-001 ve EOD-003 tamamlandı; toplam 480 dakika tahmini simülasyon planıdır, ölçülmüş süre değildir. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
 
@@ -321,7 +327,9 @@ PLAN-001, bu oturumdaki beş denetimin 58 inceleme maddesini 55 benzersiz görev
 | ND-028 | Normalize edilmiş girdi doğrulaması ve ilgili DTO mesajlarının Türkçeleştirilmesi. | Tamamlandı — [PR #17](https://github.com/rabiaakdas/novadesk/pull/17). |
 | ND-034 | Talep bulunabilirliği ve sorgu deneyimi. | Kategori filtresi tamamlandı — [PR #19](https://github.com/rabiaakdas/novadesk/pull/19); kalan kapsam açık. |
 | ND-043 | Talep detay taslaklarının izolasyonu. | Tamamlandı — [PR #18](https://github.com/rabiaakdas/novadesk/pull/18). |
-| ND-044 | Pasif atanmış personelin doğru gösterimi. | Açık; başlanmadı, sonraki iş gününe bırakıldı. |
+| ND-044 | Pasif atanmış personelin doğru gösterimi. | Tamamlandı — PR #20; [Gün 19](docs/workdays/day-019.md) geliştirme, [Gün 20](docs/workdays/day-020.md) kabul. |
+| ND-045 | Talep detayındaki yardımcı sorguların izolasyonu. | Tamamlandı — PR #21; [Gün 20](docs/workdays/day-020.md). |
+| ND-057 | Dashboard metrik ifadelerinin doğruluğu. | Açık; ayrı QA çalışmasıyla birlikte sonraki güne ertelendi. |
 | EDU-005 | Session revocation, rotation ve auth transition. | Tamamlandı — [Gün 11](docs/workdays/day-011.md). |
 | EDU-006 | Cross-Tab Session Management ve ortak cookie alanı. | Tamamlandı — [Gün 12](docs/workdays/day-012.md). |
 | EDU-004 | Authentication, session ve cache eğitimi. | Tamamlandı — [Gün 8](docs/workdays/day-008.md); bağımsız yeterlilik ölçümü değildir. |

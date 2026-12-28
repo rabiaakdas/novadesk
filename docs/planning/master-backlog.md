@@ -44,8 +44,8 @@ Tamamlanan ND-001–007, ND-009–020, ND-025 ve ND-026 yeniden açılmaz. ND-00
 | [ND-041](#nd-041) | Identity lockout sonuçlarının ele alınması | P2 | Risk doğrulaması gerekli | 2 |
 | [ND-042](#nd-042) | Güvenlik olayları ve yönetim audit görünümü | P2 | Çekirdek açık; UI adayı — Should Have | 2 |
 | [ND-043](#nd-043) | Talep detay taslaklarının izolasyonu | P2 | Tamamlandı | 1 |
-| [ND-044](#nd-044) | Pasif atanmış personelin doğru gösterimi | P2 | Açık | 1 |
-| [ND-045](#nd-045) | Yardımcı sorgu hatalarının ayrılması | P2 | Açık | 6 |
+| [ND-044](#nd-044) | Pasif atanmış personelin doğru gösterimi | P2 | Tamamlandı | 1 |
+| [ND-045](#nd-045) | Yardımcı sorgu hatalarının ayrılması | P2 | Tamamlandı | 6 |
 | [ND-046](#nd-046) | Bütün listelerde geçersiz sayfa yönetimi | P2 | Açık | 1 |
 | [ND-047](#nd-047) | Mobil navigasyon ve erişilebilirlik | P2 | Açık doğrulama | 6 |
 | [ND-048](#nd-048) | Etiket işlemlerinde hedefli invalidation | P3 | Açık | 3 |
@@ -492,7 +492,7 @@ Teslim: talep/session taslak izolasyonu, işlem bazlı temizlik, başlangıç ve
 |---|---|
 | Kategori | Hata düzeltme |
 | Öncelik | P2 |
-| Durum | Açık — başlanmadı; 24.12.2026 tarihinde sonraki iş gününe bırakıldı |
+| Durum | Tamamlandı — 28.12.2026 kabul kapanışı |
 | Kaynak audit ID'leri | AUD3-003 |
 | Problem / özellik | Aktif katalogda ad yoksa atama mevcutken Atama bekliyor gösterilir. |
 | Beklenen sonuç | Atanmış pasif personelin yanlışlıkla atanmamış gösterilmemesi. |
@@ -502,6 +502,8 @@ Teslim: talep/session taslak izolasyonu, işlem bazlı temizlik, başlangıç ve
 | Öğrenilecek kavramlar | Read Model, Fallback |
 | Roadmap paketi | 1 |
 
+Teslim: Mevcut atama ve uygunluk kataloğu ayrıldı; tenant kapsamlı assignee DTO ve pasif personel gösterimi korundu. 16 yeni test, 115/115 hedefli test; 25 Aralık geliştirmesi f9a0800 → 74571ef, PR #20. 7/7 manuel kabul ve inceleme 28 Aralıkta tamamlandı. CI ayrıca doğrulanmadı. [Gün 19](../workdays/day-019.md) · [Gün 20](../workdays/day-020.md).
+
 <a id="nd-045"></a>
 
 ### ND-045 — Yardımcı sorgu hatalarının ayrılması
@@ -510,7 +512,7 @@ Teslim: talep/session taslak izolasyonu, işlem bazlı temizlik, başlangıç ve
 |---|---|
 | Kategori | Dayanıklılık / UX |
 | Öncelik | P2 |
-| Durum | Açık |
+| Durum | Tamamlandı — 28.12.2026 kabul kapanışı |
 | Kaynak audit ID'leri | AUD3-004 |
 | Problem / özellik | Kategori/personel sorgu hatası tüm detayı engelleyebilir. |
 | Beklenen sonuç | Yardımcı servis hatasının erişilebilir ana talep içeriğini gereksiz engellememesi. |
@@ -519,6 +521,8 @@ Teslim: talep/session taslak izolasyonu, işlem bazlı temizlik, başlangıç ve
 | Tahmini iş yükü | 0,5–1 kişi-gün |
 | Öğrenilecek kavramlar | Partial Failure, Conditional Fetching |
 | Roadmap paketi | 6 |
+
+Teslim: Ana ve yardımcı sorgular ayrıldı; alan bazlı retry, güvenli mutation engeli ve Customer agents koşulu eklendi. Cached agents duplicate option review düzeltmesi dahil 16 yeni test, 110/110 hedefli ve 6/6 kullanıcı bildirimiyle manuel kabul. 47cb59d → c95cf91, PR #21. CI ayrıca doğrulanmadı. [Gün 19](../workdays/day-019.md) · [Gün 20](../workdays/day-020.md).
 
 <a id="nd-046"></a>
 
