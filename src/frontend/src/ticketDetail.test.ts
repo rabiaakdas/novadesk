@@ -68,7 +68,7 @@ import ts from 'typescript';
 import * as apiModule from './api.ts';
 type Element = { type: string | ((props: Record<string, unknown>) => Element); key?: string; props: Record<string, unknown> };
 function draftHarness(file = './pages.tsx') {
-  const states: unknown[] = []; const submissions: unknown[] = []; let cursor = 0; let ticketId = 'a'; let serverTicket: Record<string, unknown> = {}; let assignee: unknown; let agents: unknown[] = [];
+  const states: unknown[] = []; const submissions: unknown[] = []; let cursor = 0; let ticketId = 'a'; let serverTicket: Record<string, unknown> = {}; let assignee: unknown; let agents: unknown[] = []; const queryStates: Record<string, Record<string, unknown>> = {}; const queries: { queryKey: string[]; enabled?: boolean }[] = []; const retries: string[] = [];
   const react = {
     useState: (initial: unknown) => { const index = cursor++; if (!(index in states)) states[index] = initial; return [states[index], (next: unknown) => { states[index] = typeof next === 'function' ? next(states[index]) : next; }]; },
     useSyncExternalStore: (_subscribe: unknown, get: () => unknown) => get(),
@@ -79,9 +79,13 @@ function draftHarness(file = './pages.tsx') {
   const code = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const deps: Record<string, unknown> = {
     react, 'react/jsx-runtime': { jsx, jsxs: jsx }, './api': apiModule,
+    './main': { Loading: function Loading() {}, ErrorState: function ErrorState() {} },
+    './TicketInternalNotesPanel': { TicketInternalNotesPanel: function TicketInternalNotesPanel() {} },
+    './TicketHistoryPanel': { TicketHistoryPanel: function TicketHistoryPanel() {} },
+    './TagPanels': { TicketTagsPanel: function TicketTagsPanel() {} },
     '@tanstack/react-query': {
       useQueryClient: () => ({ invalidateQueries() {} }),
-      useQuery: ({ queryKey }: { queryKey: string[] }) => ({ data: queryKey[0] === 'ticket' ? { ticket: serverTicket, comments: [], tags: [], creator: 'Demo', assignee } : queryKey[0] === 'agents' ? agents : [], isPending: false }),
+      useQuery: (query: { queryKey: string[]; enabled?: boolean }) => { queries.push(query); const key = query.queryKey[0]; return { data: key === 'ticket' ? { ticket: serverTicket, comments: [], tags: [], creator: 'Demo', assignee } : key === 'agents' ? agents : [], isPending: false, refetch: () => { retries.push(key); }, ...queryStates[key] }; },
     },
     './useSessionMutation': { useSessionMutation: () => ({ isPending: false, error: null, mutate(body: unknown) { submissions.push(body); } }) },
     'react-router-dom': { useParams: () => ({ id: ticketId }) },
@@ -89,14 +93,14 @@ function draftHarness(file = './pages.tsx') {
   };
   // Export the local edit form only in the test VM.
   vm.runInNewContext(code + (file === './pages.tsx' ? '\nmodule.exports.TestEditForm = TicketEditForm; module.exports.TestDetailContent = TicketDetailContent;' : ''), { module, exports: module.exports, require: (id: string) => deps[id] ?? {} });
-  return { states, submissions, setAssignee: (value: unknown) => { assignee = value; }, setAgents: (value: unknown[]) => { agents = value; }, setServerTicket: (ticket: Record<string, unknown>) => { serverTicket = ticket; }, setTicket: (id: string) => { ticketId = id; }, render: (name: string, props: Record<string, unknown> = {}) => { cursor = 0; return module.exports[name](props); } };
+  return { states, submissions, queries, retries, setQuery: (key: string, state: Record<string, unknown>) => { queryStates[key] = state; }, setAssignee: (value: unknown) => { assignee = value; }, setAgents: (value: unknown[]) => { agents = value; }, setServerTicket: (ticket: Record<string, unknown>) => { serverTicket = ticket; }, setTicket: (id: string) => { ticketId = id; }, render: (name: string, props: Record<string, unknown> = {}) => { cursor = 0; return module.exports[name](props); } };
 }
 const editTicket = { id: 'a', title: 'Original title', description: 'Original description', categoryId: 'cat-a', priority: 'Normal', version: 'v1' };
 function editFields(tree: Element) { return ((tree.props.children as Element[])[0].props.children as Element); }
 for (const [field, value] of Object.entries({ title: 'Draft title', description: 'Draft description', categoryId: 'cat-b', priority: 'High' })) {
   test('dirty '+field+' and original version survive refetch', () => {
     const h = draftHarness(); const saved: Record<string, unknown>[] = [];
-    const props = { ticket: editTicket, categories: [], pending: false, canEdit: true, onSave: (body: Record<string, unknown>) => saved.push(body) };
+    const props = { ticket: editTicket, categories: [], pending: false, canEdit: true, categoriesAvailable: true, onSave: (body: Record<string, unknown>) => saved.push(body) };
     let tree = h.render('TestEditForm', props);
     (editFields(tree).props.onChange as (patch: object) => void)({ [field]: value });
     tree = h.render('TestEditForm', { ...props, ticket: { ...editTicket, title: 'Server title', version: 'v2' } });
@@ -107,7 +111,7 @@ for (const [field, value] of Object.entries({ title: 'Draft title', description:
   });
 }
 test('clean edit form uses updated server fields and version', () => {
-  const h = draftHarness(); const props = { ticket: editTicket, categories: [], pending: false, canEdit: true, onSave() {} };
+  const h = draftHarness(); const props = { ticket: editTicket, categories: [], pending: false, canEdit: true, categoriesAvailable: true, onSave() {} };
   h.render('TestEditForm', props);
   const tree = h.render('TestEditForm', { ...props, ticket: { ...editTicket, title: 'New title', version: 'v2' } });
   assert.equal((editFields(tree).props.ticket as typeof editTicket).title, 'New title');
@@ -115,7 +119,7 @@ test('clean edit form uses updated server fields and version', () => {
 });
 test('pending edit cannot submit again and failed edit retains its draft', () => {
   const h = draftHarness(); let sends = 0;
-  const props = { ticket: editTicket, categories: [], pending: false, canEdit: true, onSave() { sends++; } };
+  const props = { ticket: editTicket, categories: [], pending: false, canEdit: true, categoriesAvailable: true, onSave() { sends++; } };
   let tree = h.render('TestEditForm', props);
   (editFields(tree).props.onChange as (patch: object) => void)({ title: 'Keep draft' });
   tree = h.render('TestEditForm', { ...props, pending: true });
@@ -167,7 +171,7 @@ for (const [role, status, allowed] of [
 });
 test('permission loss locks dirty form without resetting its draft or version', () => {
   const h = draftHarness(); const saved: unknown[] = [];
-  const props = { ticket: editTicket, categories: [], pending: false, canEdit: true, onSave: (body: unknown) => saved.push(body) };
+  const props = { ticket: editTicket, categories: [], pending: false, canEdit: true, categoriesAvailable: true, onSave: (body: unknown) => saved.push(body) };
   let tree = h.render('TestEditForm', props);
   (editFields(tree).props.onChange as (patch: object) => void)({ title: 'Preserved draft' });
   tree = h.render('TestEditForm', { ...props, ticket: { ...editTicket, version: 'v2', status: 'Closed' }, canEdit: false });
@@ -215,5 +219,114 @@ for (const scenario of [
         assert.equal(options.filter(n => !n.props.disabled && n.props.value).length, 0);
       }
     }
+  } finally { auth.set(null); }
+});
+function detailSession(role: Role = 'Admin') {
+  auth.set({ accessToken: 'synthetic', expiresAt: '', user: { id: 'u', tenantId: 't', displayName: 'Demo', email: 'demo@example.test', role } });
+}
+const auxiliaryTicket = { ...editTicket, status: 'Open', assignedToUserId: 'staff', createdAt: '2026-12-28T00:00:00Z', updatedAt: '2026-12-28T00:00:00Z' };
+function named(nodes: Element[], name: string) { return nodes.find(n => typeof n.type === 'function' && n.type.name === name); }
+for (const query of ['categories', 'agents']) for (const state of ['pending', 'error', 'cached-error', 'refetch']) test('auxiliary '+query+'/'+state+' keeps detail and independent operations', () => {
+  detailSession();
+  try {
+    const h = draftHarness(); h.states[0] = true; h.setServerTicket(auxiliaryTicket);
+    h.setAssignee({ id: 'staff', displayName: 'Atanmış Personel', isActive: false });
+    const cached = state === 'cached-error' || state === 'refetch';
+    h.setQuery(query, { data: cached ? [] : undefined, isPending: state === 'pending', error: state.includes('error') ? new Error('failure') : null, isFetching: state === 'refetch' });
+    const tree = h.render('TestDetailContent', { id: 'a' }); const nodes = elements(tree);
+    assert.notEqual(typeof tree.type === 'function' ? tree.type.name : '', 'Loading');
+    assert.ok(named(nodes, 'TicketInternalNotesPanel')); assert.ok(named(nodes, 'TicketHistoryPanel')); assert.ok(named(nodes, 'TicketTagsPanel'));
+    const form = named(nodes, 'TicketEditForm')!;
+    assert.ok(form);
+    assert.equal(form.props.categoriesAvailable, query !== 'categories' || state === 'refetch');
+    (form.props.onSave as (body: object) => void)({ title: 'Draft', version: 'v1' });
+    assert.equal(h.submissions.length, query === 'categories' && state !== 'refetch' ? 0 : 1);
+    const assignment = nodes.find(n => n.props['aria-label'] === 'Destek personeli atama')!;
+    assert.equal(assignment.props.disabled, query === 'agents' && state !== 'refetch');
+    h.submissions.length = 0;
+    (assignment.props.onChange as (e: object) => void)({ target: { value: 'staff' } });
+    assert.equal(h.submissions.length, query === 'agents' && state !== 'refetch' ? 0 : 1);
+    assert.ok(nodes.some(n => n.type === 'dd' && n.props.children === 'Atanmış Personel (Pasif)'));
+    const comment = nodes.find(n => n.type === 'textarea' && n.props.placeholder === 'Talep hakkında bir güncelleme paylaşın…')!;
+    assert.equal(comment.props.disabled, false);
+    const status = nodes.find(n => n.type === 'button' && n.props.children === 'İşleme al')!;
+    assert.equal(status.props.disabled, false);
+    if (state.includes('error')) {
+      const retry = nodes.find(n => n.type === 'button' && n.props.children === (query === 'categories' ? 'Kategorileri tekrar yükle' : 'Personelleri tekrar yükle'))!;
+      assert.ok(retry); (retry.props.onClick as () => void)(); assert.equal(h.retries[0], query);
+    } else assert.ok(nodes.some(n => n.props.role === 'status'));
+  } finally { auth.set(null); }
+});
+for (const role of ['Customer', 'SupportAgent', 'Admin'] as const) test('detail agents query role policy '+role, () => {
+  detailSession(role);
+  try {
+    const h = draftHarness(); h.setServerTicket(auxiliaryTicket);
+    h.setQuery('agents', { data: undefined, isPending: true });
+    const nodes = elements(h.render('TestDetailContent', { id: 'a' }));
+    assert.equal(h.queries.find(q => q.queryKey[0] === 'agents')?.enabled, role !== 'Customer');
+    if (role === 'Customer') {
+      assert.equal(nodes.some(n => n.props.children === 'Personel listesi yükleniyor…'), false);
+      assert.equal(nodes.some(n => n.props['aria-label'] === 'Destek personeli atama'), false);
+    }
+  } finally { auth.set(null); }
+});
+test('category error and recovery preserve dirty draft and original version on the same form', () => {
+  const h = draftHarness(); const saved: unknown[] = [];
+  const props = { ticket: editTicket, categories: [], pending: false, canEdit: true, categoriesAvailable: true, onSave: (body: unknown) => saved.push(body) };
+  let tree = h.render('TestEditForm', props);
+  (editFields(tree).props.onChange as (patch: object) => void)({ title: 'Keep across outage' });
+  for (const available of [false, false, true]) {
+    tree = h.render('TestEditForm', { ...props, ticket: { ...editTicket, version: 'v2' }, categoriesAvailable: available });
+    assert.equal((editFields(tree).props.ticket as typeof editTicket).title, 'Keep across outage');
+    assert.equal((editFields(tree).props.ticket as typeof editTicket).version, 'v1');
+    (tree.props.onSubmit as (e: object) => void)({ preventDefault() {} });
+  }
+  assert.equal(saved.length, 1); assert.equal((saved[0] as typeof editTicket).version, 'v1');
+});
+test('auxiliary recovery keeps edit component identity and background ticket error keeps detail', () => {
+  detailSession();
+  try {
+    const h = draftHarness(); h.states[0] = true; h.setServerTicket(auxiliaryTicket);
+    const first = named(elements(h.render('TestDetailContent', { id: 'a' })), 'TicketEditForm')!;
+    for (const state of [{ data: undefined, isPending: true }, { data: undefined, error: new Error('failure') }, { data: [], isFetching: true }, { data: [] }]) {
+      h.setQuery('categories', state); h.setQuery('agents', state);
+      h.setQuery('ticket', { error: new Error('background failure'), isPending: false });
+      const form = named(elements(h.render('TestDetailContent', { id: 'a' })), 'TicketEditForm')!;
+      assert.ok(form); assert.equal(form.type, first.type); assert.equal(form.key, first.key);
+    }
+  } finally { auth.set(null); }
+});
+for (const pending of [true, false]) test('only missing main data yields full-screen '+(pending ? 'loading' : 'error'), () => {
+  detailSession();
+  try {
+    const h = draftHarness(); h.setQuery('ticket', { data: undefined, isPending: pending, error: pending ? null : new Error('missing') });
+    const tree = h.render('TestDetailContent', { id: 'a' });
+    assert.equal(typeof tree.type === 'function' && tree.type.name, pending ? 'Loading' : 'ErrorState');
+  } finally { auth.set(null); }
+});
+test('cached agents background error renders only one disabled current assignee option', () => {
+  detailSession();
+  try {
+    const h = draftHarness(); h.setServerTicket(auxiliaryTicket);
+    h.setAssignee({ id: 'staff', displayName: 'Atanmış Personel', isActive: true });
+    const cachedAgents = [{ id: 'staff', displayName: 'Atanmış Personel' }, { id: 'other', displayName: 'Diğer Personel' }];
+    h.setQuery('agents', { data: cachedAgents, isPending: false, error: new Error('background refetch failed') });
+    const nodes = elements(h.render('TestDetailContent', { id: 'a' }));
+    const select = nodes.find(n => n.props['aria-label'] === 'Destek personeli atama')!;
+    const options = elements(select).filter(n => n.type === 'option');
+    assert.equal(select.props.disabled, true);
+    assert.equal(options.length, 2);
+    const current = options.filter(n => n.props.value === 'staff');
+    assert.equal(current.length, 1);
+    assert.equal(current[0].props.disabled, true);
+    assert.deepEqual(Array.from(current[0].props.children as string[]), ['Atanmış Personel', ' — atama seçenekleri kullanılamıyor']);
+    assert.equal(options.some(n => n.props.value === 'other'), false);
+    assert.ok(nodes.some(n => n.type === 'dd' && n.props.children === 'Atanmış Personel'));
+    h.setQuery('agents', { data: cachedAgents, isPending: false, error: null });
+    const recovered = elements(h.render('TestDetailContent', { id: 'a' })).find(n => n.props['aria-label'] === 'Destek personeli atama')!;
+    const recoveredOptions = elements(recovered).filter(n => n.type === 'option');
+    assert.equal(recovered.props.disabled, false);
+    assert.equal(recoveredOptions.filter(n => n.props.value === 'staff').length, 1);
+    assert.equal(recoveredOptions.some(n => n.props.value === 'other'), true);
   } finally { auth.set(null); }
 });
