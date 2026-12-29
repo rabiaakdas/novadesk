@@ -246,6 +246,8 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 
 **Dördüncü hafta kapanışı (21–25 Aralık):** 5 çalışma günü, PR #16–20, 257 yeni otomatik test ve kullanıcı bildirimiyle 29 manuel kabul. ND-044’ün Gün 20 manuel testleri haftaya dahil değildir. Master Backlog ve yol haritası oluşturuldu. Beşinci hafta 28 Aralıkta başladı; ND-057 ve ayrı QA çalışması sonraki güne bırakıldı. Önceki açık güvenlik ve teknik borçlar korunur.
 
+**29 Aralık 2026 — Gün 21:** EDU-013 ardından ND-057 / AUD5-001 tamamlandı. Hesaplar korunarak beş Dashboard metni düzeltildi. 48 mevcut + 6 yeni = **54/54 hedefli test**, typecheck/lint/build/diff başarılı; code review ve üç rol/mobil görünüm dahil **4/4 manuel kabul** kullanıcı bildirimidir. 13cb6b7 geliştirme ve 9579996 merge commit’iyle PR #22 yerel main geçmişinde doğrulandı; CI ayrıca doğrulanmadı. [Gün 21](docs/workdays/day-021.md) · [15 kavramlık sözlük](docs/learning/day-021-glossary.md).
+
 ## Günlük gelişim takibi
 
 | Gün | Tarih | Konu | Durum | Günlük rapor | Teknik sözlük |
@@ -270,6 +272,7 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 | 018 | 24.12.2026 | ND-043 teslimi ve ND-034 kategori filtresi alt kapsamı | Gün tamamlandı; ND-034 kalan kapsam açık | [Day 018 raporu](docs/workdays/day-018.md) | [Day 018 sözlüğü](docs/learning/day-018-glossary.md) |
 | 019 | 25.12.2026 | EDU-011, ND-044 geliştirmesi ve dördüncü hafta kapanışı | Manuel kabul/inceleme Gün 20’ye devretti | [Day 019 raporu](docs/workdays/day-019.md) | [Day 019 sözlüğü](docs/learning/day-019-glossary.md) |
 | 020 | 28.12.2026 | ND-044 kabulü, EDU-012 ve ND-045 teslimi | Tamamlandı; ND-057 ve ayrı QA ertelendi | [Day 020 raporu](docs/workdays/day-020.md) | [Day 020 sözlüğü](docs/learning/day-020-glossary.md) |
+| 021 | 29.12.2026 | EDU-013 ve ND-057 Dashboard metrik/etiket tutarlılığı | Tamamlandı; PR #22 merge doğrulandı | [Day 021 raporu](docs/workdays/day-021.md) | [Day 021 sözlüğü](docs/learning/day-021-glossary.md) |
 
 Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçlar ve bağımsız kodlama performansı hakkında doğrulanmamış başarı iddiası yapılmaz. ND-001, ND-002, ND-004 ve ND-005 main'e merge edildi; ND-003 aynı commit üzerinde başarılı CI yeniden çalıştırmasıyla sonuçlandı. Üçüncü gün Daily Stand-up, EDU-001, ND-006, ND-007, QA-001, REV-001 ve EOD-003 tamamlandı; toplam 480 dakika tahmini simülasyon planıdır, ölçülmüş süre değildir. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
 
@@ -329,7 +332,7 @@ PLAN-001, bu oturumdaki beş denetimin 58 inceleme maddesini 55 benzersiz görev
 | ND-043 | Talep detay taslaklarının izolasyonu. | Tamamlandı — [PR #18](https://github.com/rabiaakdas/novadesk/pull/18). |
 | ND-044 | Pasif atanmış personelin doğru gösterimi. | Tamamlandı — PR #20; [Gün 19](docs/workdays/day-019.md) geliştirme, [Gün 20](docs/workdays/day-020.md) kabul. |
 | ND-045 | Talep detayındaki yardımcı sorguların izolasyonu. | Tamamlandı — PR #21; [Gün 20](docs/workdays/day-020.md). |
-| ND-057 | Dashboard metrik ifadelerinin doğruluğu. | Açık; ayrı QA çalışmasıyla birlikte sonraki güne ertelendi. |
+| ND-057 | Dashboard metrik ifadelerinin doğruluğu. | Tamamlandı — [PR #22](https://github.com/rabiaakdas/novadesk/pull/22); [Gün 21](docs/workdays/day-021.md). CI ayrıca doğrulanmadı. |
 | EDU-005 | Session revocation, rotation ve auth transition. | Tamamlandı — [Gün 11](docs/workdays/day-011.md). |
 | EDU-006 | Cross-Tab Session Management ve ortak cookie alanı. | Tamamlandı — [Gün 12](docs/workdays/day-012.md). |
 | EDU-004 | Authentication, session ve cache eğitimi. | Tamamlandı — [Gün 8](docs/workdays/day-008.md); bağımsız yeterlilik ölçümü değildir. |

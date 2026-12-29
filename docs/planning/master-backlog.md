@@ -57,7 +57,7 @@ Tamamlanan ND-001–007, ND-009–020, ND-025 ve ND-026 yeniden açılmaz. ND-00
 | [ND-054](#nd-054) | Tekrarlanabilir toolchain/image girdileri | P2 | Açık | 7 |
 | [ND-055](#nd-055) | CI bağımlılık ve image güvenlik kapıları | P2 | Açık | 7 |
 | [ND-056](#nd-056) | Operasyonel görünürlük ve kapasite/lifecycle | P2 | Açık; production kapısı kapsamı var | 8 |
-| [ND-057](#nd-057) | Dashboard metrik ifadelerinin doğruluğu | P2 | Ürün adayı — Must Have | 1 |
+| [ND-057](#nd-057) | Dashboard metrik ifadelerinin doğruluğu | P2 | Tamamlandı | 1 |
 | [ND-058](#nd-058) | Kontrollü tenant onboarding | P2 | Ürün adayı — Must Have | 4 |
 | [ND-059](#nd-059) | Kullanıcı daveti ve hesap kurtarma | P2 | Ürün adayı — Must Have | 4 |
 | [ND-060](#nd-060) | Tenant kategori yönetimi | P2 | Ürün adayı — Should Have | 4 |
@@ -730,7 +730,7 @@ Teslim: Ana ve yardımcı sorgular ayrıldı; alan bazlı retry, güvenli mutati
 |---|---|
 | Kategori | Ürün hatası |
 | Öncelik | P2 |
-| Durum | Ürün adayı — Must Have |
+| Durum | Tamamlandı — 29.12.2026; PR #22 main geçmişinde doğrulandı |
 | Kaynak audit ID'leri | AUD5-001 |
 | Problem / özellik | Open ilk yanıtı bekleyen, tarihsiz sayım bugünkü görünüm diye sunuluyor. |
 | Beklenen sonuç | Dashboard metinlerinin gerçekte hesaplanan sayaçları doğru anlatması. |
@@ -739,6 +739,8 @@ Teslim: Ana ve yardımcı sorgular ayrıldı; alan bazlı retry, güvenli mutati
 | Tahmini iş yükü | 0,5–1 kişi-gün |
 | Öğrenilecek kavramlar | Metric Definition, Product Semantics |
 | Roadmap paketi | 1 |
+
+Teslim: hesaplama hatası bulunmadı; beş Dashboard metni güncellendi. Backend/API, kapsam ve sayaçlar korundu. 6 yeni test, 54/54 hedefli; kullanıcı bildirimiyle 4/4 manuel kabul ve code review onayı. 13cb6b7 → 9579996, [PR #22](https://github.com/rabiaakdas/novadesk/pull/22). CI ayrıca doğrulanmadı. [Gün 21](../workdays/day-021.md).
 
 <a id="nd-058"></a>
 
