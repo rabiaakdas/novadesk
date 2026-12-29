@@ -330,3 +330,47 @@ test('cached agents background error renders only one disabled current assignee 
     assert.equal(recoveredOptions.some(n => n.props.value === 'other'), true);
   } finally { auth.set(null); }
 });
+
+for (const role of ['Customer', 'SupportAgent', 'Admin'] as const) for (const empty of [false, true]) test('dashboard labels and unchanged metrics '+role+(empty ? ' empty' : ' populated'), () => {
+  detailSession(role);
+  try {
+    const h = draftHarness();
+    const stats = empty
+      ? { total: 0, open: 0, inProgress: 0, resolved: 0, closed: 0, urgent: 0 }
+      : { total: 20, open: 7, inProgress: 5, resolved: 6, closed: 2, urgent: 4 };
+    h.setQuery('dashboard', { data: stats });
+    h.setQuery('tickets', { data: { items: [] } });
+    h.setQuery('tenant', { data: { welcomeMessage: 'Demo' } });
+    const nodes = elements(h.render('Dashboard'));
+    assert.equal(named(nodes, 'PageHeader')?.props.text, 'Görüntüleme yetkiniz olan taleplerin güncel durum özeti');
+    const cards = nodes.filter(n => n.type === 'section' && n.props.className === 'stat');
+    const expected = [
+      ['Toplam talep', 'Görüntüleme yetkiniz olan tüm talepler', stats.total],
+      ['Açık talepler', 'Açık durumundaki talepler', stats.open],
+      ['İşlemde', 'İşlemde durumundaki talepler', stats.inProgress],
+      ['Çözülen veya kapatılan talepler', 'Çözüldü veya kapatıldı', stats.resolved + stats.closed],
+    ];
+    assert.equal(cards.length, expected.length);
+    cards.forEach((card, index) => {
+      const children = elements(card);
+      const [label, note, value] = expected[index];
+      assert.ok(children.some(n => n.type === 'span' && n.props.children === label));
+      assert.equal(children.find(n => n.type === 'small')?.props.children, note);
+      assert.equal(children.find(n => n.type === 'strong')?.props.children, value);
+    });
+    const distributions = nodes.filter(n => n.props.className === 'distribution');
+    assert.equal(distributions.length, 4);
+    const counts = [stats.open, stats.inProgress, stats.resolved, stats.closed];
+    ['Open', 'InProgress', 'Resolved', 'Closed'].forEach((status, index) => {
+      const children = elements(distributions[index]);
+      assert.equal(named(children, 'StatusBadge')?.props.status, status);
+      assert.equal(children.find(n => n.type === 'strong')?.props.children, counts[index]);
+      assert.equal((children.find(n => n.type === 'span' && n.props.className === status)?.props.style as { width: string }).width,
+        String(stats.total ? counts[index] / stats.total * 100 : 0) + '%');
+    });
+    const urgent = elements(nodes.find(n => n.props.className === 'urgent-note'));
+    assert.deepEqual(Array.from(urgent.find(n => n.type === 'strong')!.props.children as unknown[]), [stats.urgent, ' acil talep']);
+    assert.equal(urgent.find(n => n.type === 'p')?.props.children, 'Kapalı olmayan, acil öncelikli kayıtlar.');
+    assert.deepEqual(h.queries.map(q => Array.from(q.queryKey)), [['dashboard'], ['tickets', 'recent'], ['tenant']]);
+  } finally { auth.set(null); }
+});
