@@ -44,6 +44,8 @@ jobs:
           INTERNAL_NOTES_DB_CHECKS: '1'
           WATCHLIST_DB_CHECKS: '1'
           AUTH_DB_CHECKS: '1'
+      - name: User creation PostgreSQL regression
+        run: node scripts/user-creation-postgres.mjs
       - name: Container status
         if: always()
         run: docker compose ps

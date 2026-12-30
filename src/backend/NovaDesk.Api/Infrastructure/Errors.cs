@@ -18,6 +18,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
         var (status, detail) = exception switch {
             AppException e => (e.Status, e.Message),
             DbUpdateConcurrencyException => (409, "Kayıt başka bir işlemde değişti. Sayfayı yenileyip tekrar deneyin."),
+            DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_AspNetUsers_TenantId_NormalizedEmail" } } => (409, "Bu e-posta firmada kayıtlı."),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "UX_Tags_Tenant_Name" } } => (409, "Bu isimde bir etiket zaten mevcut."),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_TicketTags" } } => (409, "Talep etiketleri başka bir işlemde değişti."),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "FK_TicketTags_Tag" } } => (409, "Etiket kullanımı değişti. Sayfayı yenileyip tekrar deneyin."),
