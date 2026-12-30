@@ -30,7 +30,7 @@ Tamamlanan ND-001–007, ND-009–020, ND-025 ve ND-026 yeniden açılmaz. ND-00
 | [ND-027](#nd-027) | Sekmeler arası refresh koordinasyonu | P2 | Analiz gerekli | 2 |
 | [ND-028](#nd-028) | Normalize edilmiş girdi doğrulaması | P2 | Tamamlandı | 1 |
 | [ND-029](#nd-029) | Atama ve personel pasifleştirme tutarlılığı | P2 | Risk doğrulaması gerekli | 2 |
-| [ND-030](#nd-030) | Eşzamanlı duplicate kullanıcı hata sözleşmesi | P2 | Risk doğrulaması gerekli | 1 |
+| [ND-030](#nd-030) | Eşzamanlı duplicate kullanıcı hata sözleşmesi | P2 | Tamamlandı | 1 |
 | [ND-031](#nd-031) | Tenant write guard kapsamı | P2 | Risk doğrulaması gerekli | 2 |
 | [ND-032](#nd-032) | Özel not commit sonrası response güvenilirliği | P2 | Risk doğrulaması gerekli | 2 |
 | [ND-033](#nd-033) | Büyüyen koleksiyonların sınırlandırılması | P2 | Analiz gerekli | 6 |
@@ -234,7 +234,7 @@ Teslim: ham ve Trim sonrası doğrulama, ilgili beş DTO için Türkçe DataAnno
 |---|---|
 | Kategori | Hata yönetimi |
 | Öncelik | P2 |
-| Durum | Risk doğrulaması gerekli |
+| Durum | Tamamlandı — 30.12.2026; PR #23 |
 | Kaynak audit ID'leri | AUD1-003 |
 | Problem / özellik | Ön kontrol yarışında unique constraint hatası 500'e düşebilir. |
 | Beklenen sonuç | Beklenen duplicate yarışlarında 500 yerine kontrollü conflict yanıtı. |
@@ -243,6 +243,8 @@ Teslim: ham ve Trim sonrası doğrulama, ilgili beş DTO için Türkçe DataAnno
 | Tahmini iş yükü | 0,5–1 kişi-gün |
 | Öğrenilecek kavramlar | Unique Constraint, Conflict |
 | Roadmap paketi | 1 |
+
+Teslim: gerçek PostgreSQL yarışında 201 + 500 yeniden üretildi; yalnız ilgili SQLSTATE/constraint eşlemesiyle 201 + 409 doğrulandı. 8 yeni backend testi ve 16 API kontrolü; 165/165 hedefli backend, 16/16 API/PG ve kullanıcı doğrulamasıyla 4/4 manuel kabul. Cleanup dayanıklılığı ve CI entegrasyonu tamamlandı. 47c2eb1 → 6c7b047. Uzak CI, tam yerel regresyon ve cleanup hata enjeksiyonu doğrulanmadı. [Gün 22](../workdays/day-022.md).
 
 <a id="nd-031"></a>
 

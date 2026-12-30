@@ -14,11 +14,12 @@ Kartlardaki tasarım eşgüdümü ilişkileri bitiş bağımlılığı değildir
 
 Tahminler kaba kişi-gündür; öğrenme süresi, review kapasitesi ve dış servis kararları ayrıca planlanır. Paylaşılan kapsamlar toplanarak toplam proje süresi çıkarılmaz.
 
-## 23–29 Aralık 2026 ilerleme kaydı
+## 23–30 Aralık 2026 ilerleme kaydı
 
 | Görev | İlerleme | Kalan kapsam / kanıt |
 |---|---|---|
 | ND-028 | Tamamlandı; PR #17 | [Gün 17](../workdays/day-017.md): normalize doğrulama ve Türkçe mesajlar |
+| ND-030 | Tamamlandı; PR #23 | [Gün 22](../workdays/day-022.md): constraint-specific 409, deterministik PG yarışı ve cleanup/CI entegrasyonu; uzak CI doğrulanmadı |
 | ND-043 | 17. günden devretti; 24 Aralık'ta tamamlandı, PR #18 | [Gün 18](../workdays/day-018.md): taslak/version izolasyonu ve izin kaybı düzeltmesi |
 | ND-034 | Yalnız kategori filtresi tamamlandı; PR #19 | Arama/debounce, ayrı ürün onayı gerektiren gelişmiş kapsam ve performans değerlendirmesi açık |
 | ND-044 | Tamamlandı; PR #20 | [Gün 19](../workdays/day-019.md) geliştirme; [Gün 20](../workdays/day-020.md) manuel kabul ve inceleme |

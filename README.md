@@ -248,6 +248,8 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 
 **29 Aralık 2026 — Gün 21:** EDU-013 ardından ND-057 / AUD5-001 tamamlandı. Hesaplar korunarak beş Dashboard metni düzeltildi. 48 mevcut + 6 yeni = **54/54 hedefli test**, typecheck/lint/build/diff başarılı; code review ve üç rol/mobil görünüm dahil **4/4 manuel kabul** kullanıcı bildirimidir. 13cb6b7 geliştirme ve 9579996 merge commit’iyle PR #22 yerel main geçmişinde doğrulandı; CI ayrıca doğrulanmadı. [Gün 21](docs/workdays/day-021.md) · [15 kavramlık sözlük](docs/learning/day-021-glossary.md).
 
+**30 Aralık 2026 — Gün 22:** EDU-014 ve ND-030 / AUD1-003 tamamlandı. Gerçek PostgreSQL yarışında 201 + 500 hatası yeniden üretildi; dar constraint eşlemesiyle 201 + 409 doğrulandı. **8 yeni backend testi + 16 API kontrolü = 24 yeni otomatik kontrol**; 165/165 hedefli backend, 16/16 API/PostgreSQL ve kullanıcı doğrulamasıyla 4/4 manuel kabul başarılı. Release build 0 hata/0 uyarı. Cleanup dayanıklılığı ve CI entegrasyonu eklendi; tekrar koşular yeni test sayılmadı. PR #23, 47c2eb1 → 6c7b047 yerel Git geçmişinde görüldü. Uzak CI, cleanup hata enjeksiyonu ve tam yerel regresyon doğrulanmadı. [Gün 22](docs/workdays/day-022.md) · [Teknik sözlük](docs/learning/day-022-glossary.md).
+
 ## Günlük gelişim takibi
 
 | Gün | Tarih | Konu | Durum | Günlük rapor | Teknik sözlük |
@@ -273,6 +275,7 @@ QA-001'de ilk koşunun 473 sonucu, HISTORY_DB_CHECKS eksikliğiyle atlanan 11 ko
 | 019 | 25.12.2026 | EDU-011, ND-044 geliştirmesi ve dördüncü hafta kapanışı | Manuel kabul/inceleme Gün 20’ye devretti | [Day 019 raporu](docs/workdays/day-019.md) | [Day 019 sözlüğü](docs/learning/day-019-glossary.md) |
 | 020 | 28.12.2026 | ND-044 kabulü, EDU-012 ve ND-045 teslimi | Tamamlandı; ND-057 ve ayrı QA ertelendi | [Day 020 raporu](docs/workdays/day-020.md) | [Day 020 sözlüğü](docs/learning/day-020-glossary.md) |
 | 021 | 29.12.2026 | EDU-013 ve ND-057 Dashboard metrik/etiket tutarlılığı | Tamamlandı; PR #22 merge doğrulandı | [Day 021 raporu](docs/workdays/day-021.md) | [Day 021 sözlüğü](docs/learning/day-021-glossary.md) |
+| 022 | 30.12.2026 | EDU-014 ve ND-030 eşzamanlı duplicate kullanıcı hata sözleşmesi | Tamamlandı; PR #23 | [Day 022 raporu](docs/workdays/day-022.md) | [Day 022 sözlüğü](docs/learning/day-022-glossary.md) |
 
 Birinci günden ertelenen ONB-005 ikinci gün ele alındı; soru bazlı sonuçlar ve bağımsız kodlama performansı hakkında doğrulanmamış başarı iddiası yapılmaz. ND-001, ND-002, ND-004 ve ND-005 main'e merge edildi; ND-003 aynı commit üzerinde başarılı CI yeniden çalıştırmasıyla sonuçlandı. Üçüncü gün Daily Stand-up, EDU-001, ND-006, ND-007, QA-001, REV-001 ve EOD-003 tamamlandı; toplam 480 dakika tahmini simülasyon planıdır, ölçülmüş süre değildir. Sonraki günler tamamlandıkça `docs/workdays/day-NNN.md` ve `docs/learning/day-NNN-glossary.md` belgeleriyle yeni satırlar eklenecektir.
 
@@ -328,6 +331,7 @@ PLAN-001, bu oturumdaki beş denetimin 58 inceleme maddesini 55 benzersiz görev
 | ND-025 | Auth concurrency CI barrier blokajı. | Tamamlandı — asenkron polling; [Gün 12](docs/workdays/day-012.md). |
 | ND-026 | UUID desteği bulunmadığında BroadcastChannel başlatma hatasının izolasyonu. | Tamamlandı — [PR #15](https://github.com/rabiaakdas/novadesk/pull/15); [Gün 13](docs/workdays/day-013.md). |
 | ND-028 | Normalize edilmiş girdi doğrulaması ve ilgili DTO mesajlarının Türkçeleştirilmesi. | Tamamlandı — [PR #17](https://github.com/rabiaakdas/novadesk/pull/17). |
+| ND-030 | Eşzamanlı duplicate kullanıcı hata sözleşmesi. | Tamamlandı — [PR #23](https://github.com/rabiaakdas/novadesk/pull/23); [Gün 22](docs/workdays/day-022.md). Uzak CI doğrulanmadı. |
 | ND-034 | Talep bulunabilirliği ve sorgu deneyimi. | Kategori filtresi tamamlandı — [PR #19](https://github.com/rabiaakdas/novadesk/pull/19); kalan kapsam açık. |
 | ND-043 | Talep detay taslaklarının izolasyonu. | Tamamlandı — [PR #18](https://github.com/rabiaakdas/novadesk/pull/18). |
 | ND-044 | Pasif atanmış personelin doğru gösterimi. | Tamamlandı — PR #20; [Gün 19](docs/workdays/day-019.md) geliştirme, [Gün 20](docs/workdays/day-020.md) kabul. |
