@@ -20,6 +20,7 @@ function InternalNotes({ user, ticket }: { user: User; ticket: Ticket }) {
     cleanup: () => { busy.current = false; },
   });
   const pages = Math.max(1, Math.ceil((result.data?.total ?? 0) / 20));
+  if (result.isSuccess && !result.isFetching && page > pages) setPage(pages);
   function submit() {
     if (busy.current || ticket.status === 'Closed' || !validInternalNote(body)) return;
     busy.current = true; setDone(false); mutation.mutate(body);

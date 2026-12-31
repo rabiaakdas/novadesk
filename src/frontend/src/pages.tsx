@@ -47,7 +47,7 @@ function TicketListContent({ mine, watched, user }: { mine: boolean; watched: bo
   if (effective !== filters) setFilters(effective);
   const query = ticketListQuery(effective, mine, role);
   const result = useQuery(watched ? watchedTicketsQuery(scope, effective) : { queryKey: query.queryKey, queryFn: () => api<TicketPage>(query.path) });
-  if (watched && result.isSuccess && !result.isFetching && validWatchPage(page, result.data.total) !== page) setFilters({ ...filters, page: validWatchPage(page, result.data.total) });
+  if (result.isSuccess && !result.isFetching && validWatchPage(page, result.data.total) !== page) setFilters({ ...filters, page: validWatchPage(page, result.data.total) });
   const changeFilters = (change: Partial<Omit<TicketFilters, 'page'>>) => setFilters(previous => updateTicketFilters(previous, change));
   return <>
     <PageHeader title={watched ? 'Takip Ettiklerim' : mine ? 'Taleplerim' : 'Destek talepleri'} text={watched ? 'Kişisel takip listenizdeki talepleri inceleyin.' : mine ? 'Oluşturduğunuz talepleri ve çözüm sürecini takip edin.' : 'Talepleri inceleyin, önceliklendirin ve ekibinizle çözün.'} action={<NewTicketLink/>}/>

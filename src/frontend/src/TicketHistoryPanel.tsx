@@ -13,6 +13,7 @@ export function TicketHistoryPanel({ ticketId }: { ticketId: string }) {
   const result = useQuery({ queryKey: listQuery.queryKey, queryFn: () => api<HistoryPage>(listQuery.path) });
   const options = useQuery({ queryKey: optionsQuery.queryKey, queryFn: () => api<HistoryFilterOptions>(optionsQuery.path) });
   const paging = historyPagination(applied.page, result.data?.totalCount ?? 0);
+  if (result.isSuccess && !result.isFetching && paging.outOfRange) setApplied({ ...applied, page: paging.pages });
   const filtered = Object.values(applied.filters).some(Boolean);
   function change(key: keyof HistoryFilters, value: string) { setDraft({ ...draft, [key]: value }); setValidation(''); }
   function apply() {

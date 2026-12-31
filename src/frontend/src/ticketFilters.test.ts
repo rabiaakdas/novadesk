@@ -159,3 +159,67 @@ for (const mode of ['all', 'mine', 'watched']) for (const state of ['success', '
     }
   } finally { globalThis.fetch = original; apiModule.auth.set(null); }
 });
+
+import * as historyFiltersModule from './historyFilters.ts';
+import * as internalNotesModule from './internalNotes.ts';
+for (const mode of ['all', 'mine', 'watched', 'history', 'notes']) {
+  for (const scenario of ['shrink', 'empty', 'valid', 'pending', 'error', 'refetch']) {
+    test('production pagination '+mode+'/'+scenario+' preserves state and settles', () => {
+      const user = { id: 'user', tenantId: 'tenant', displayName: 'Demo', email: 'demo@example.test', role: 'Admin' as const };
+      apiModule.auth.set({ user, accessToken: 'synthetic', expiresAt: '' });
+      try {
+        const filters = { ...initial, search: 'keep', status: 'Open', priority: 'High', assignment: 'assignedToMe', categoryId: 'category', tagId: 'tag', page: 4 };
+        const historyFilters = { ...historyFiltersModule.emptyHistoryFilters, action: 'StatusChanged' };
+        const states: unknown[] = mode === 'history'
+          ? [{ ...historyFilters }, { filters: { ...historyFilters }, page: 4 }, '']
+          : mode === 'notes' ? [4, 'Unsaved note', false] : [watchModule.watchScope(user), { ...filters }];
+        let cursor = 0; let updates = 0;
+        const jsx = (type: unknown, props: Record<string, unknown>) => ({ type, props });
+        const total = scenario === 'valid' ? 80 : scenario === 'shrink' ? 21 : 0;
+        const result = { data: scenario === 'pending' ? undefined : { items: [], total, totalCount: total },
+          isSuccess: !['pending', 'error'].includes(scenario), isPending: scenario === 'pending',
+          isFetching: scenario === 'pending' || scenario === 'refetch', error: scenario === 'error' ? new Error('failed') : null };
+        const deps: Record<string, unknown> = {
+          react: {
+            useState: () => { const index = cursor++; return [states[index], (next: unknown) => {
+              states[index] = typeof next === 'function' ? next(states[index]) : next; updates++;
+            }]; },
+            useRef: () => ({ current: false }),
+          },
+          'react/jsx-runtime': { jsx, jsxs: jsx }, './api': apiModule,
+          './ticketFilters': filterModule, './watchlist': watchModule, './tags': tagModule,
+          './historyFilters': historyFiltersModule, './internalNotes': internalNotesModule,
+          './useSessionMutation': { useSessionMutation: () => ({ isPending: false }) },
+          '@tanstack/react-query': {
+            useQueryClient: () => ({}),
+            useQuery: (q: { queryKey: readonly unknown[] }) => {
+              if (['categories', 'agents', 'tags'].includes(String(q.queryKey[0]))) return { data: [{ id: 'tag', name: 'Tag' }], isSuccess: true };
+              if (q.queryKey.includes('history-options')) return { data: { actions: [], fields: [], actors: [] } };
+              return result;
+            },
+          },
+        };
+        const file = mode === 'history' ? './TicketHistoryPanel.tsx' : mode === 'notes' ? './TicketInternalNotesPanel.tsx' : './pages.tsx';
+        const name = mode === 'history' ? 'TicketHistoryPanel' : mode === 'notes' ? 'InternalNotes' : 'TicketListContent';
+        const source = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+        const module = { exports: {} as { render: (props: object) => unknown } };
+        vm.runInNewContext(source + '\nmodule.exports.render = '+name+';', { module, exports: module.exports, require: (key: string) => deps[key] ?? {} });
+        const props = { mine: mode === 'mine', watched: mode === 'watched', user, ticketId: 'ticket', ticket: { id: 'ticket', status: 'Open' } };
+        const render = () => { cursor = 0; module.exports.render(props); };
+        render();
+        const repaired = scenario === 'shrink' || scenario === 'empty';
+        const expected = scenario === 'empty' ? 1 : mode === 'history' || mode === 'notes' ? 2 : 3;
+        const page = mode === 'notes' ? states[0] : (states[1] as { page: number }).page;
+        assert.equal(page, repaired ? expected : 4);
+        assert.equal(updates, repaired ? 1 : 0);
+        if (mode === 'notes') assert.equal(states[1], 'Unsaved note');
+        else if (mode === 'history') {
+          assert.deepEqual((states[1] as { filters: unknown }).filters, historyFilters);
+          assert.deepEqual(states[0], historyFilters);
+        } else assert.deepEqual({ ...(states[1] as TicketFilters) }, { ...filters, page });
+        render();
+        assert.equal(updates, repaired ? 1 : 0, 'settled data must not trigger repeated page updates');
+      } finally { apiModule.auth.set(null); }
+    });
+  }
+}
